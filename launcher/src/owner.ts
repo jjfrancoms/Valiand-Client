@@ -55,6 +55,17 @@ const FILE_GROUPS: { prefix: string; label: string; help: string; folders: strin
 
 // Nombre e icono de cada mod de Modrinth, para no mostrar solo su identificador.
 const modInfo = new Map<string, { title: string; iconUrl: string | null }>();
+
+/** Icono de un mod de Modrinth; si no tiene, la inicial de su nombre. */
+function modIcon(title: string, iconUrl: string | null): HTMLElement {
+  const initial = (title || "?").slice(0, 1).toUpperCase();
+  const icon = h("div", { class: "owner-mod-icon" });
+  if (!iconUrl) { icon.textContent = initial; return icon; }
+  const img = h("img", { src: iconUrl, alt: "", loading: "lazy" }) as HTMLImageElement;
+  img.addEventListener("error", () => { icon.textContent = initial; }, { once: true });
+  icon.append(img);
+  return icon;
+}
 const modInfoAsked = new Set<string>();
 let gameVersions: GameVersion[] | null = null;
 
@@ -679,9 +690,8 @@ function renderEditor() {
       const remove = button("Quitar", "danger", () => { config.modrinth!.splice(index, 1); drawMods(); });
       actions.append(pin, remove);
       const info = modInfo.get(mod.project);
-      const icon = h("div", { class: "owner-mod-icon" }, info?.iconUrl ? h("img", { src: info.iconUrl, alt: "", loading: "lazy" }) : (info?.title ?? mod.project).slice(0, 1).toUpperCase());
       return h("div", { class: "content-entry owner-mod" },
-        h("div", { class: "owner-mod-name" }, icon, h("div", {}, h("strong", { text: info?.title ?? mod.project }), h("small", { text: `${mod.project} · ${mod.version === "latest" ? "última versión" : `${mod.version} (fijada)`}` }))),
+        h("div", { class: "owner-mod-name" }, modIcon(info?.title ?? mod.project, info?.iconUrl ?? null), h("div", {}, h("strong", { text: info?.title ?? mod.project }), h("small", { text: `${mod.project} · ${mod.version === "latest" ? "última versión" : `${mod.version} (fijada)`}` }))),
         actions);
     }));
     if (!config.modrinth?.length) modList.append(h("p", { class: "muted-copy", text: "Sin mods de Modrinth." }));
@@ -695,13 +705,16 @@ function renderEditor() {
     results.replaceChildren(h("p", { class: "muted-copy", text: "Buscando…" }));
     try {
       const hits = await invoke<ModrinthHit[]>("search_modrinth", { query: search.value.trim(), version: config.minecraft });
-      results.replaceChildren(...hits.slice(0, 8).map(hit => h("div", { class: "content-entry" },
-        h("div", {}, h("strong", { text: hit.title }), h("small", { text: hit.description.slice(0, 90) })),
+      results.replaceChildren(...hits.slice(0, 8).map(hit => {
+        const iconUrl = hit.icon_url?.startsWith("https://cdn.modrinth.com/") ? hit.icon_url : null;
+        return h("div", { class: "content-entry owner-mod" },
+        h("div", { class: "owner-mod-name" }, modIcon(hit.title, iconUrl), h("div", {}, h("strong", { text: hit.title }), h("small", { text: hit.description.slice(0, 90) }))),
         h("div", { class: "account-actions" }, button((config.modrinth ?? []).some(mod => mod.project === hit.slug) ? "Añadido" : "Añadir", "secondary", () => {
-          modInfo.set(hit.slug, { title: hit.title, iconUrl: hit.icon_url?.startsWith("https://cdn.modrinth.com/") ? hit.icon_url : null });
+          modInfo.set(hit.slug, { title: hit.title, iconUrl });
           if (!(config.modrinth ?? []).some(mod => mod.project === hit.slug)) config.modrinth!.push({ project: hit.slug, version: "latest" });
           drawMods(); results.hidden = true; search.value = "";
-        })))));
+        })));
+      }));
       if (!hits.length) results.replaceChildren(h("p", { class: "muted-copy", text: `Sin resultados para Fabric ${config.minecraft}.` }));
     } catch (error) { results.replaceChildren(h("p", { class: "muted-copy", text: String(error) })); }
   };

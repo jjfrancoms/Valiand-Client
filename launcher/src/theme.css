@@ -1,0 +1,91 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   TEMA DE AUREUS: el branding fijo del launcher.
+
+   Todos los colores, la fuente y las medidas del launcher salen de aquí.
+   styles.css no tiene ningún color escrito a mano: solo usa estas variables.
+
+   Cómo cambiar el branding:
+     1. Tono general (fondos, paneles, bordes y textos): edita la escala gris.
+     2. Color de marca (PLAY y botones principales): edita "Marca".
+     3. Avisos (en línea, error, cambios sin guardar): edita "Estados".
+     4. Fuente y redondeo: edita "Tipografía y formas".
+   La sección "Alias" conecta estas variables con los componentes; no hace
+   falta tocarla. La guía completa está en docs/BRANDING.md.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* ── 1. Escala gris ──────────────────────────────────────────────────
+     De lo más oscuro (00) a lo más claro (19). Las capas transparentes
+     (cristal, líneas, sombras) se calculan a partir de estos mismos tonos,
+     así que si tiñes la escala, se tiñe todo el launcher.
+       00–03  fondo de la ventana y paneles
+       04–09  paneles elevados, bordes y separadores
+       10–14  textos secundarios e iconos apagados
+       15–19  textos principales y blanco                                   */
+  --gray-00: #080a09;
+  --gray-01: #0b0d0c;
+  --gray-02: #101210;
+  --gray-03: #151716;
+  --gray-04: #1b1d1b;
+  --gray-05: #202320;
+  --gray-06: #292c29;
+  --gray-07: #303330;
+  --gray-08: #3a3d39;
+  --gray-09: #4a4f49;
+  --gray-10: #5f655d;
+  --gray-11: #6c726a;
+  --gray-12: #7f877d;
+  --gray-13: #8d958a;
+  --gray-14: #a3a9a1;
+  --gray-15: #b8bdb6;
+  --gray-16: #c7cec3;
+  --gray-17: #dfe3dc;
+  --gray-18: #eff2ed;
+  --gray-19: #ffffff;
+  --shadow: #000000;
+
+  /* ── 2. Marca ────────────────────────────────────────────────────────
+     Botón PLAY, botones principales y detalles de acento.                */
+  --brand: #eff2ed;
+  --brand-hover: #ffffff;
+  --brand-text: #101210;
+
+  /* ── 3. Estados ──────────────────────────────────────────────────────  */
+  --success: #3fb68b;       /* en línea, publicado, actualización disponible */
+  --success-soft: #8fd9a8;  /* texto "en línea" */
+  --warning: #f5b942;       /* cambios sin guardar, publicando */
+  --warning-soft: #e9c46a;  /* servidor dormido */
+  --danger: #e07a6a;        /* errores */
+  --danger-strong: #c45b5b; /* paso fallido, botón eliminar */
+  --danger-soft: #ff8a80;   /* texto de error, servidor caído */
+  --danger-text: #f1b2ac;   /* texto sobre fondo de error */
+  --danger-line: #603b3b;   /* borde de botones de peligro */
+  --danger-bg: #1e1110;     /* fondo de botones de peligro */
+
+  /* ── 4. Tipografía y formas ──────────────────────────────────────────  */
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --ui-radius: 10px;
+  --ui-radius-sm: 6px;
+  --glass-blur: 18px;
+
+  /* ── Alias usados por los componentes (no hace falta editarlos) ─────── */
+  --ui-bg-deep: var(--gray-00);
+  --ui-bg: var(--gray-01);
+  --ui-panel: var(--gray-02);
+  --ui-panel-2: var(--gray-03);
+  --ui-line: color-mix(in srgb, var(--gray-19) 8%, transparent);
+  --ui-line-strong: color-mix(in srgb, var(--gray-19) 16%, transparent);
+  --ui-text: var(--gray-18);
+  --ui-text-2: var(--gray-14);
+  --ui-text-3: var(--gray-11);
+  --accent: var(--brand);
+  --surface: var(--gray-02);
+  --surface-2: var(--gray-03);
+  --border: var(--gray-06);
+  --muted: var(--gray-13);
+  --glass-bg: color-mix(in srgb, var(--gray-03) 62%, transparent);
+  --glass-bg-strong: color-mix(in srgb, var(--gray-04) 78%, transparent);
+  --glass-border: color-mix(in srgb, var(--gray-19) 10.5%, transparent);
+  --glass-highlight: color-mix(in srgb, var(--gray-19) 5.5%, transparent);
+  --glass-shadow: 0 18px 48px color-mix(in srgb, var(--shadow) 28%, transparent);
+}
