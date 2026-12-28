@@ -252,18 +252,8 @@ function setStageMedia(src: string | null, video: boolean) {
   const stage = el(".launcher-stage");
   stage.classList.toggle("has-media", Boolean(src));
   // La imagen se ve entera; el hueco que sobra lo rellena una copia difuminada.
-  // La misma copia difuminada va detrás de la barra lateral, que es translúcida.
-  const root = document.documentElement;
-  root.classList.toggle("has-backdrop", Boolean(src && !video));
-  root.classList.toggle("has-video-backdrop", Boolean(src && video));
-  if (src && !video) {
-    const backdrop = `url("${src.replace(/"/g, "%22")}")`;
-    stage.style.setProperty("--stage-backdrop", backdrop);
-    root.style.setProperty("--app-backdrop", backdrop);
-  } else {
-    stage.style.removeProperty("--stage-backdrop");
-    root.style.removeProperty("--app-backdrop");
-  }
+  if (src && !video) stage.style.setProperty("--stage-backdrop", `url("${src.replace(/"/g, "%22")}")`);
+  else stage.style.removeProperty("--stage-backdrop");
   if (!src) return;
   if (video) {
     player.src = src;
@@ -273,36 +263,6 @@ function setStageMedia(src: string | null, video: boolean) {
     image.src = src;
     image.hidden = false;
   }
-}
-
-// Con un fondo de video, la barra lateral difumina una copia pequeña del
-// cuadro actual. Se redibuja en cada cuadro nuevo del video, así que va al
-// mismo ritmo que el fondo y se detiene sola cuando el video está en pausa.
-function drawVideoBackdrop() {
-  const player = el<HTMLVideoElement>("#custom-background-video");
-  const canvas = el<HTMLCanvasElement>("#app-backdrop");
-  if (player.hidden || player.readyState < 2 || !player.videoWidth) return;
-  const width = 320;
-  const height = Math.max(1, Math.round(width * window.innerHeight / Math.max(1, window.innerWidth)));
-  if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
-  const context = canvas.getContext("2d");
-  if (!context) return;
-  const scale = Math.max(width / player.videoWidth, height / player.videoHeight);
-  const w = player.videoWidth * scale, h = player.videoHeight * scale;
-  context.drawImage(player, (width - w) / 2, (height - h) / 2, w, h);
-}
-
-let videoBackdropLoop = false;
-function followVideoBackdrop() {
-  const player = el<HTMLVideoElement>("#custom-background-video");
-  if (videoBackdropLoop || !("requestVideoFrameCallback" in HTMLVideoElement.prototype)) return;
-  videoBackdropLoop = true;
-  const frame = () => {
-    drawVideoBackdrop();
-    if (player.hidden || player.paused) { videoBackdropLoop = false; return; }
-    player.requestVideoFrameCallback(frame);
-  };
-  player.requestVideoFrameCallback(frame);
 }
 
 // El video solo se reproduce en Inicio, con la ventana visible, sin Minecraft
@@ -2119,12 +2079,6 @@ window.addEventListener("DOMContentLoaded", async () => {
     } catch { /* Optional telemetry must not affect launching. */ }
   }, 3000);
   document.addEventListener("visibilitychange", syncBackgroundPlayback);
-  const backgroundVideo = el<HTMLVideoElement>("#custom-background-video");
-  for (const name of ["loadeddata", "seeked"]) backgroundVideo.addEventListener(name, drawVideoBackdrop);
-  backgroundVideo.addEventListener("play", followVideoBackdrop);
-  // Sin requestVideoFrameCallback (WebView antiguo) basta con timeupdate.
-  if (!("requestVideoFrameCallback" in HTMLVideoElement.prototype)) backgroundVideo.addEventListener("timeupdate", drawVideoBackdrop);
-  window.addEventListener("resize", drawVideoBackdrop);
   void listen<string>("game-state", event => {
     gameRunning = false;
     syncBackgroundPlayback();

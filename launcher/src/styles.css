@@ -1926,22 +1926,3 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .network-news-panel .card-body { padding-top: 4px; }
 .view-toolbar:not(:has(button:not([hidden]))) + .network-panel { margin-top: 0; }
 .network-server-actions { display: flex; gap: 8px; align-items: center; }
-
-/* Barra lateral de cristal: deja ver el fondo de Inicio difuminado, con su
-   mismo tono. Sin imagen de fondo (o con video) queda oscura y translúcida. */
-body.home-active::before { content: ""; position: fixed; inset: -48px; z-index: -1; background: var(--gray-01); pointer-events: none; }
-/* El fondo opaco de la ventana taparía la copia difuminada. */
-html.has-backdrop body.home-active, html.has-video-backdrop body.home-active { background: transparent; }
-/* Fondo de video: una copia pequeña del cuadro actual, difuminada igual. */
-#app-backdrop { display: none; position: fixed; top: -48px; left: -48px; z-index: -1; width: calc(100vw + 96px); height: calc(100vh + 96px); pointer-events: none; filter: blur(4px); }
-html.has-video-backdrop body.home-active #app-backdrop { display: block; }
-html.has-backdrop body.home-active::before { background: var(--app-backdrop) center / cover no-repeat; filter: blur(4px); }
-body.home-active .sidebar.rail {
-  position: relative; z-index: 1;
-  /* Cristal: casi transparente, con un brillo suave arriba y en el borde. */
-  background: linear-gradient(180deg, color-mix(in srgb, var(--gray-19) 9%, transparent), color-mix(in srgb, var(--gray-19) 3%, transparent) 40%, color-mix(in srgb, var(--gray-00) 12%, transparent));
-  border-right: 1px solid color-mix(in srgb, var(--gray-19) 14%, transparent);
-  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--gray-19) 6%, transparent), 8px 0 24px color-mix(in srgb, var(--shadow) 18%, transparent);
-  -webkit-backdrop-filter: blur(12px) saturate(150%) brightness(1.05);
-  backdrop-filter: blur(12px) saturate(150%) brightness(1.05);
-}
