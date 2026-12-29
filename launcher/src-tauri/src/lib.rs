@@ -148,6 +148,7 @@ fn load_stored_session() -> Option<MinecraftSession> {
         username: stored.username,
         uuid: stored.uuid,
         _access_token: stored.access_token,
+        offline: false,
     })
 }
 
@@ -314,6 +315,7 @@ async fn fresh_account_session(uuid: &str) -> Result<MinecraftSession, String> {
                 username: stored.username,
                 uuid: stored.uuid,
                 _access_token: stored.access_token,
+                offline: false,
             };
             save_stored_session(&session, stored.expires_at.saturating_sub(now))?;
             return Ok(session);
@@ -351,6 +353,15 @@ async fn switch_minecraft_account(
 async fn ensure_active_session(
     auth: State<'_, AuthState>,
 ) -> Result<Option<MinecraftSession>, String> {
+    // Una sesión offline no tiene token que renovar: se usa tal cual.
+    let current = auth
+        .minecraft_session
+        .lock()
+        .map_err(|_| "Estado de autenticación bloqueado")?
+        .clone();
+    if let Some(session) = current.filter(|session| session.offline) {
+        return Ok(Some(session));
+    }
     let Some(active) = read_account_summaries()?
         .into_iter()
         .find(|account| account.active)
@@ -588,6 +599,10 @@ struct MinecraftSession {
     uuid: String,
     #[serde(skip_serializing)]
     _access_token: String,
+    /// Sesión sin Microsoft: solo para un solo jugador y servidores en modo
+    /// offline. No se guarda en el llavero ni se renueva.
+    #[serde(default)]
+    offline: bool,
 }
 
 #[derive(Deserialize)]
@@ -1562,7 +1577,7 @@ fn replace_launch_tokens(
         ("${assets_index_name}", descriptor.asset_index.clone()),
         ("${auth_uuid}", session.uuid.clone()),
         ("${auth_access_token}", session._access_token.clone()),
-        ("${user_type}", "msa".into()),
+        ("${user_type}", if session.offline { "legacy" } else { "msa" }.into()),
         ("${version_type}", "release".into()),
         ("${user_properties}", "{}".into()),
         (
@@ -1975,7 +1990,10 @@ fn begin_microsoft_login(auth: State<'_, AuthState>) -> Result<LoginStart, Strin
                     .cloned()
                     .unwrap_or_else(|| "Microsoft no devolvió un código".into())
             })?;
-            let body = "<html><body style='font-family:system-ui;background:#0b0e0b;color:#eef5df;padding:48px'><h1>Valiand Client</h1><p>Inicio de sesión recibido. Ya puedes cerrar esta pestaña.</p></body></html>";
+            // La página quita el código de la barra de direcciones (ya se usó y no
+            // sirve otra vez, pero no hace falta dejarlo a la vista) e intenta
+            // cerrar la pestaña; si el navegador no lo permite, avisa que se cierre.
+            let body = "<!DOCTYPE html><html lang='es'><head><meta charset='utf-8'><title>Valiand Client · Sesión iniciada</title></head><body style='font-family:system-ui;background:#0b0e0b;color:#eef5df;padding:48px'><h1>Valiand Client</h1><p>Inicio de sesión recibido. Vuelve a Valiand; ya puedes cerrar esta pestaña.</p><script>history.replaceState(null,'','/');setTimeout(function(){window.close()},800);</script></body></html>";
             let response = format!("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body);
             stream
                 .write_all(response.as_bytes())
@@ -2205,6 +2223,7 @@ async fn minecraft_session_from_microsoft(
         username: profile.name,
         uuid: profile.id,
         _access_token: minecraft_token.access_token,
+            offline: false,
     };
     Ok((session, minecraft_token.expires_in))
 }
@@ -2223,6 +2242,71 @@ fn read_game_log(
         .map(|session| session._access_token.clone())
         .collect();
     logs::read_game_log(&instance_id, &log_id, &secrets)
+}
+
+/// Cuentas con las que se puede jugar offline. Solo se guardan cuentas después
+/// de que Microsoft confirmó que tienen Minecraft Java, así que si hay alguna,
+/// en este equipo ya se verificó una compra del juego.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OfflineAvailability {
+    available: bool,
+    accounts: Vec<StoredAccountSummary>,
+}
+
+#[tauri::command]
+fn offline_availability() -> Result<OfflineAvailability, String> {
+    let accounts = read_account_summaries()?;
+    Ok(OfflineAvailability { available: !accounts.is_empty(), accounts })
+}
+
+/// Nombre válido de Minecraft: de 3 a 16 letras, números o guion bajo.
+fn valid_offline_name(name: &str) -> bool {
+    (3..=16).contains(&name.len()) && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// UUID que Minecraft usa para un jugador offline: versión 3 (MD5) de
+/// «OfflinePlayer:<nombre>». Así el mismo nombre es el mismo jugador en los
+/// servidores offline y en los mundos.
+fn offline_uuid(name: &str) -> String {
+    use md5::{Digest, Md5};
+    let mut bytes: [u8; 16] = Md5::digest(format!("OfflinePlayer:{name}").as_bytes()).into();
+    bytes[6] = (bytes[6] & 0x0f) | 0x30;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// Empieza a jugar sin Microsoft. Con `uuid` se usa una cuenta ya verificada
+/// (para jugar sin internet); con `username`, un nombre para servidores
+/// offline. Las dos opciones exigen que este equipo tenga una cuenta verificada.
+#[tauri::command]
+fn start_offline_session(
+    username: Option<String>,
+    uuid: Option<String>,
+    auth: State<'_, AuthState>,
+) -> Result<MinecraftSession, String> {
+    let accounts = read_account_summaries()?;
+    if accounts.is_empty() {
+        return Err("Para jugar offline, primero inicia sesión una vez con una cuenta que tenga Minecraft Java".into());
+    }
+    let session = if let Some(uuid) = uuid {
+        let account = accounts
+            .into_iter()
+            .find(|account| account.uuid == uuid)
+            .ok_or("Esa cuenta ya no está guardada en este equipo")?;
+        MinecraftSession { username: account.username, uuid: account.uuid, _access_token: "0".into(), offline: true }
+    } else {
+        let name = username.unwrap_or_default().trim().to_string();
+        if !valid_offline_name(&name) {
+            return Err("El nombre debe tener de 3 a 16 letras, números o guion bajo".into());
+        }
+        MinecraftSession { uuid: offline_uuid(&name), username: name, _access_token: "0".into(), offline: true }
+    };
+    *auth
+        .minecraft_session
+        .lock()
+        .map_err(|_| "Estado de autenticación bloqueado")? = Some(session.clone());
+    Ok(session)
 }
 
 #[tauri::command]
@@ -2264,6 +2348,8 @@ pub fn run() {
             complete_microsoft_login,
             connect_minecraft,
             current_minecraft_session,
+            offline_availability,
+            start_offline_session,
             logs::list_game_logs,
             read_game_log,
             servers::list_servers,
@@ -2328,6 +2414,25 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("no se pudo iniciar Valiand Client");
+}
+
+#[cfg(test)]
+mod offline_tests {
+    use super::*;
+
+    #[test]
+    fn offline_uuid_matches_minecraft() {
+        // Valor conocido de Minecraft para «Notch» en modo offline.
+        assert_eq!(offline_uuid("Notch"), "b50ad385829d3141a2167e7d7539ba7f");
+    }
+
+    #[test]
+    fn offline_names_follow_minecraft_rules() {
+        assert!(valid_offline_name("Steve_01"));
+        assert!(!valid_offline_name("ab"));
+        assert!(!valid_offline_name("nombre con espacio"));
+        assert!(!valid_offline_name("muuuuuuuuuuuylargo"));
+    }
 }
 
 #[cfg(test)]

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1
+
+- Pantalla de bienvenida al abrir Valiand sin sesión: «Iniciar sesión con Microsoft» o jugar offline. El launcher aparece después de elegir.
+- Modo offline, disponible si en este equipo ya se inició sesión alguna vez con una cuenta que tenga Minecraft Java:
+  - «Continuar como <cuenta> sin internet» para jugar con esa cuenta cuando no hay conexión.
+  - Un nombre (de 3 a 16 letras, números o guion bajo) para servidores en modo offline. Se usa el mismo UUID que calcula Minecraft para ese nombre.
+- Cerrar sesión vuelve a la pantalla de bienvenida.
+
 ## 1.0.0
 
 - Aureus ahora se llama **Valiand Client**: la app, el instalador, el mod dentro de Minecraft y toda la interfaz.

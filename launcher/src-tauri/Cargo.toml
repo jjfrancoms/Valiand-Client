@@ -1,6 +1,6 @@
 [package]
 name = "valiand-launcher"
-version = "1.0.0"
+version = "1.0.1"
 description = "Launcher general, seguro y optimizado para Minecraft Java"
 authors = ["Valiand Team"]
 edition = "2021"
@@ -39,6 +39,7 @@ hickory-resolver = { version = "0.24", default-features = false, features = ["to
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
 tauri-plugin-process = "2"
 tauri-plugin-dialog = "2"
+md-5 = "0.10"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-updater = "2"
