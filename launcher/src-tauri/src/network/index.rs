@@ -70,6 +70,9 @@ pub struct NetworkIndex {
     /// Invitación y botones de Discord que el owner edita en «Tu red».
     #[serde(default, skip_serializing_if = "DiscordLinks::is_empty")]
     pub discord: DiscordLinks,
+    /// Servidor al que entra PLAY; sin él, el primero de la lista.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub primary_server: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

@@ -149,7 +149,7 @@ export function renderEditor() {
     editorBar.classList.remove("error");
   };
 
-  // Probar conexión usa el mismo ping que la pestaña Servidores.
+  // Probar conexión usa el mismo ping que el estado del servidor en Inicio.
   const pingState = h("small", { class: "owner-ping" });
   const ping = button("Probar conexión", "secondary", async () => {
     const address = config.address.trim();
@@ -421,6 +421,7 @@ export function renderEditor() {
       for (const path of [...S.uploads.keys()]) if (path.startsWith(`servers/${id}/`)) S.uploads.delete(path);
       for (const path of [...S.removed]) if (path.startsWith(`servers/${id}/`)) S.removed.delete(path);
       S.servers.delete(id);
+      if (S.network?.primaryServer === id) delete S.network.primaryServer;
       S.editing = null;
       render();
     })));

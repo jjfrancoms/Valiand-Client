@@ -290,6 +290,13 @@ export function validateDiscord(value) {
   return { ...(invite ? { invite } : {}), ...(cleaned.length ? { buttons: cleaned } : {}) };
 }
 
+// Servidor al que entra PLAY. Sin él, el launcher usa el primero de la lista.
+export function validatePrimaryServer(value, serverIds) {
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value !== "string" || !serverIds.includes(value)) fail(`network.json: "primaryServer" debe ser el identificador de uno de tus servidores (${serverIds.join(", ")})`);
+  return value;
+}
+
 export async function buildNetwork({ sourceDir, outDir, baseUrl, privateKeyPem, sequence, fetchImpl = fetch, generatedAt }) {
   const network = JSON.parse(await readFile(join(sourceDir, "network.json"), "utf8"));
   const networkName = String(network.name ?? "").trim();
@@ -353,6 +360,8 @@ export async function buildNetwork({ sourceDir, outDir, baseUrl, privateKeyPem, 
   };
   const discord = validateDiscord(network.discord);
   if (discord) index.discord = discord;
+  const primary = validatePrimaryServer(network.primaryServer, serverIds);
+  if (primary) index.primaryServer = primary;
   const indexBytes = Buffer.from(`${JSON.stringify(index, null, 2)}\n`);
   const signature = sign(null, indexBytes, createPrivateKey(privateKeyPem));
   await writeFile(join(outDir, "network.json"), indexBytes);

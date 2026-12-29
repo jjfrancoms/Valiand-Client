@@ -16,7 +16,7 @@ va en un archivo nuevo, no al final del más grande.
 | `professional/` | Instancias administradas: `library` (contenido e integridad), `backups`, `hardware` (Java y equipo), `performance`, `crash`, `modrinth`. |
 | `launch.rs` | Arranque, cancelación y control del proceso del juego. |
 | `network/`, `network_sync.rs` | Red de servidores: `index` (formato firmado), `validate`, `fetch`, `sync` (archivos) y `overview`; y la sincronización de cada servidor. |
-| `servers.rs`, `servers_dat.rs` | Servidores guardados por el jugador. |
+| `servers.rs`, `servers_dat.rs` | Estado de un servidor (ping, SRV) y la lista de servidores de Minecraft (`servers.dat`). |
 | `owner.rs` | Panel del propietario de la red (GitHub). La interfaz está en `launcher/src/owner/`. |
 | `diagnostics.rs`, `logs.rs` | Estado, diagnóstico y registros. |
 | `discord.rs` | Rich Presence (siempre activo) y sus botones. |
@@ -30,7 +30,7 @@ Un comando nuevo se escribe en su módulo y se registra en `lib.rs`.
 - `state.ts` guarda el estado compartido. Ningún módulo deja variables sueltas para otros.
 - `types.ts` tiene los tipos que devuelven los comandos de Rust.
 - Hay un archivo por sección: `accounts`, `instances`, `library-tools`, `launch`,
-  `network-ui`, `servers-ui`, `performance`, `settings`, `updater`, `home-media`,
+  `network-ui` (servidor principal y vista de Noticias), `performance`, `settings`, `updater`, `home-media`,
   `skin-ui`, `notice`, `views` y `owner`.
 
 ### Acciones y vistas

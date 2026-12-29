@@ -1,7 +1,7 @@
 // Punto de entrada del launcher. Aquí solo se conectan las secciones: cada una
 // vive en su propio módulo (cuentas, red, lanzamiento, instancias, herramientas,
 // rendimiento, ajustes…) y expone una función setup que enlaza sus botones.
-import { createIcons, Activity, AppWindow, Archive, ArrowLeft, CloudDownload, Coffee, Copy, Cpu, Crown, Download, FileSearch, FlaskConical, FolderOpen, Gamepad2, Gauge, History, ImagePlus, Info, Library, ListChecks, Lock, LogIn, LogOut, MemoryStick, Newspaper, Package, PackageSearch, PanelTop, Power, Puzzle, RefreshCw, ScrollText, Server, Settings, Settings2, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Type, Upload, UserPlus, UserRound, Wrench, X } from "lucide";
+import { createIcons, Activity, AppWindow, Archive, ArrowLeft, CloudDownload, Coffee, Copy, Cpu, Crown, Download, FileSearch, FlaskConical, FolderOpen, Gamepad2, Gauge, History, ImagePlus, Info, Library, ListChecks, Lock, LogIn, LogOut, Map as MapIcon, MemoryStick, Newspaper, Package, PackageSearch, PanelTop, Power, Puzzle, RefreshCw, ScrollText, Settings, Settings2, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Type, Upload, UserPlus, UserRound, Wrench, X } from "lucide";
 import { exit } from "@tauri-apps/plugin-process";
 import { setupOwner } from "./owner";
 import type { ViewName } from "./types";
@@ -17,7 +17,6 @@ import { refreshNetwork, setupNetwork } from "./network-ui";
 import { refreshRuntime, setupLaunch } from "./launch";
 import { loadSelectedVersion, loadVersionCatalog, refresh, refreshManagedInstances, setupInstances } from "./instances";
 import { setupLibraryTools } from "./library-tools";
-import { refreshServers, setupServers } from "./servers-ui";
 import { loadJavaPresets, setupPerformance } from "./performance";
 import { setupSettings } from "./settings";
 
@@ -45,7 +44,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   // services may fail, but they must never leave the launcher unresponsive.
   all(".nav-item, .rail-btn[data-view]").forEach(button => button.addEventListener("click", () => switchView(button.dataset.view as ViewName)));
   createIcons({
-    icons: { Activity, AppWindow, Archive, ArrowLeft, CloudDownload, Coffee, Copy, Cpu, Crown, Download, FileSearch, FlaskConical, FolderOpen, Gamepad2, Gauge, History, ImagePlus, Info, Library, ListChecks, Lock, LogIn, LogOut, MemoryStick, Newspaper, Package, PackageSearch, PanelTop, Power, Puzzle, RefreshCw, ScrollText, Server, Settings, Settings2, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Type, Upload, UserPlus, UserRound, Wrench, X },
+    icons: { Activity, AppWindow, Archive, ArrowLeft, CloudDownload, Coffee, Copy, Cpu, Crown, Download, FileSearch, FlaskConical, FolderOpen, Gamepad2, Gauge, History, ImagePlus, Info, Library, ListChecks, Lock, LogIn, LogOut, Map: MapIcon, MemoryStick, Newspaper, Package, PackageSearch, PanelTop, Power, Puzzle, RefreshCw, ScrollText, Settings, Settings2, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Type, Upload, UserPlus, UserRound, Wrench, X },
     attrs: { width: "20", height: "20", "stroke-width": "1.75", class: "icon" }
   });
   renderBrandIcons();
@@ -71,7 +70,6 @@ window.addEventListener("DOMContentLoaded", async () => {
   setupInstances();
   setupLaunch();
   setupLibraryTools();
-  setupServers();
   setupPerformance();
   setupNetwork();
   setupHomeMedia();
@@ -80,7 +78,6 @@ window.addEventListener("DOMContentLoaded", async () => {
   setupSettings();
   setupUpdater();
 
-  void refreshServers();
   void loadJavaPresets();
   void refreshAccounts();
   await Promise.allSettled([refreshRuntime(), loadSelectedVersion().then(() => refreshManagedInstances())]);

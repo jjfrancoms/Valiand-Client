@@ -64,6 +64,7 @@ export function changes(): string[] {
   if (!same(before.branding ?? {}, S.network.branding ?? {})) list.push("Red: color, logo o fondo");
   if (!same(before.news ?? [], S.network.news ?? [])) list.push("Red: noticias actualizadas");
   if (!same(before.discord ?? null, S.network.discord ?? null)) list.push("Red: Discord (invitación o botones)");
+  if ((before.primaryServer ?? "") !== (S.network.primaryServer ?? "")) list.push(`Red: servidor principal «${S.servers.get(S.network.primaryServer ?? "")?.config.name ?? primaryServerId()}»`);
   for (const [id, server] of S.servers) {
     const prev = S.original.servers.find(item => item.id === id);
     if (!prev) { list.push(`${server.config.name || id}: servidor nuevo`); continue; }
@@ -87,6 +88,14 @@ export function changes(): string[] {
   if (added.length) list.push(`${added.length} archivo(s) propio(s) subido(s)`);
   if (S.removed.size) list.push(`${S.removed.size} archivo(s) propio(s) quitado(s)`);
   return list;
+}
+
+// PLAY entra a este servidor. Si el owner no marcó ninguno, el launcher usa
+// el primero por identificador, igual que el orden del índice publicado.
+export function primaryServerId(): string {
+  const marked = S.network?.primaryServer;
+  if (marked && S.servers.has(marked)) return marked;
+  return [...S.servers.keys()].sort()[0] ?? "";
 }
 
 // ── Vista principal ────────────────────────────────────────────────────────
@@ -139,16 +148,22 @@ export function render() {
   const discordCard = discordEditor(net);
 
   const serverRows: Node[] = [];
+  const primary = primaryServerId();
   for (const [id, server] of S.servers) {
     const prev = S.original.servers.find(item => item.id === id);
     const dirty = !prev || !same(prev.config, server.config) || [...S.uploads.keys(), ...S.removed].some(path => path.startsWith(`servers/${id}/`));
     serverRows.push(h("div", { class: "setting-row" },
       h("div", { class: "setting-main" }, h("strong", { text: server.config.name || id }),
         h("span", { class: `setting-meta${dirty ? " owner-dirty" : ""}`, text: `${server.config.address || "sin dirección"} · ${server.config.minecraft} · ${(server.config.modrinth ?? []).length} mods${dirty ? " · sin publicar" : ""}` })),
+      id === primary
+        ? h("span", { class: "state-pill good", text: "Principal", title: "PLAY entra a este servidor" })
+        : button("Hacer principal", "secondary", () => { net.primaryServer = id; render(); }, { title: "PLAY entrará a este servidor" }),
       button("Editar", "secondary", () => openEditor(id))));
   }
   if (!serverRows.length) serverRows.push(h("div", { class: "setting-row setting-empty", text: "Todavía no tienes servidores." }));
-  const serversCard = group("Servidores", button("Añadir servidor", "secondary", newServer), ...serverRows);
+  const serversCard = group("Servidores", button("Añadir servidor", "secondary", newServer),
+    h("div", { class: "setting-row" }, h("p", { class: "setting-status", text: "PLAY lleva a tus jugadores al servidor principal. Las noticias de la red y las de ese servidor aparecen en Noticias." })),
+    ...serverRows);
 
   const newsCard = group("Noticias",
     button("Añadir noticia", "secondary", () => { net.news = [{ title: "Nueva noticia", body: "", date: new Date().toISOString().slice(0, 10) }, ...(net.news ?? [])].slice(0, 20); render(); }),

@@ -21,7 +21,7 @@ export type PresenceButton = { label: string; url: string };
 
 export type DiscordConfig = { invite?: string; buttons?: PresenceButton[] };
 
-export type NetworkConfig = { name: string; branding?: Branding; news?: News[]; discord?: DiscordConfig; [key: string]: unknown };
+export type NetworkConfig = { name: string; branding?: Branding; news?: News[]; discord?: DiscordConfig; primaryServer?: string; [key: string]: unknown };
 
 export type ServerConfig = {
   name: string; description?: string; address: string; minecraft: string;

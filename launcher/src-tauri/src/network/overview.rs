@@ -67,6 +67,9 @@ pub struct NetworkOverview {
     pub(crate) servers: Vec<ServerCard>,
     /// Invitación del servidor de Discord para el ícono de la barra superior.
     pub(crate) discord_invite: Option<String>,
+    /// Servidor al que entra PLAY: el que el owner marcó como principal o,
+    /// si no marcó ninguno, el primero de la lista.
+    pub(crate) primary_server: Option<String>,
 }
 
 #[tauri::command]
@@ -119,9 +122,15 @@ pub async fn network_overview() -> Result<NetworkOverview, String> {
                 .filter(|url| valid_map_url(url).is_some()),
         });
     }
+    let primary_server = index
+        .primary_server
+        .clone()
+        .filter(|id| servers.iter().any(|server| &server.id == id))
+        .or_else(|| servers.first().map(|server| server.id.clone()));
     Ok(NetworkOverview {
         configured: true,
         from_cache: loaded.from_cache,
+        primary_server,
         error: None,
         name: index.name.clone(),
         discord_invite: index

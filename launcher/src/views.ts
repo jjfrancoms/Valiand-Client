@@ -10,8 +10,8 @@ import { detectHardware } from "./performance";
 
 export const pageCopy: Record<SectionName, [string, string]> = {
   home: ["Inicio", "Prepara Minecraft para jugar con Valiand."],
+  news: ["Noticias", "Novedades de la red y del servidor principal."],
   instances: ["Biblioteca", ""],
-  servers: ["Servidores", ""],
   performance: ["Rendimiento", ""],
   account: ["Cuenta", "Gestiona Microsoft, la licencia y el acceso sin conexión."],
   settings: ["Ajustes", ""],

@@ -32,6 +32,7 @@
     <aside class="sidebar rail" aria-label="Barra lateral">
       <button class="rail-btn rail-instance" data-view="home" title="Inicio" aria-label="Inicio"><span class="brand-mark"><i data-lucide="package" aria-hidden="true"></i></span><span class="brand-name">VALIAND</span></button>
       <div class="rail-end">
+        <button id="open-news" class="rail-btn rail-news" data-view="news" type="button" title="Noticias" aria-label="Noticias" hidden><i data-lucide="newspaper" aria-hidden="true"></i><span class="news-dot" aria-hidden="true" hidden></span></button>
         <div class="top-links" role="group" aria-label="Enlaces de Valiand">
           <button id="open-discord" class="top-link" type="button" title="Entrar al servidor de Discord" aria-label="Entrar al servidor de Discord" hidden><span class="brand-icon" data-brand="discord" aria-hidden="true"></span></button>
           <button id="open-github" class="top-link" type="button" title="Ver el código de Valiand en GitHub" aria-label="Ver el código de Valiand en GitHub"><span class="brand-icon" data-brand="github" aria-hidden="true"></span></button>
@@ -47,7 +48,6 @@
     <div id="settings-menu" class="rail-menu" role="menu" aria-label="Configuración" hidden>
       <span class="rail-menu-label">CONFIGURACIÓN</span>
       <button class="rail-menu-item" role="menuitem" data-go="instances"><i data-lucide="library" aria-hidden="true"></i><span>Biblioteca</span></button>
-      <button class="rail-menu-item" role="menuitem" data-go="servers"><i data-lucide="server" aria-hidden="true"></i><span>Servidores</span></button>
       <button class="rail-menu-item" role="menuitem" data-go="performance"><i data-lucide="gauge" aria-hidden="true"></i><span>Rendimiento</span></button>
       <button class="rail-menu-item" role="menuitem" data-go="settings"><i data-lucide="sliders-horizontal" aria-hidden="true"></i><span>Ajustes</span></button>
       <button id="settings-menu-owner" class="rail-menu-item" role="menuitem" data-go="owner" hidden><i data-lucide="crown" aria-hidden="true"></i><span>Owner</span></button>
@@ -68,7 +68,6 @@
       <button id="back-home" class="back-home" type="button" title="Volver a Inicio" aria-label="Volver a Inicio"><i data-lucide="arrow-left" aria-hidden="true"></i><span>Inicio</span></button>
       <nav class="view-tabs" aria-label="Navegación principal">
         <button class="nav-item" data-view="instances"><i data-lucide="library" aria-hidden="true"></i><span>Biblioteca</span></button>
-        <button class="nav-item" data-view="servers"><i data-lucide="server" aria-hidden="true"></i><span>Servidores</span></button>
         <button class="nav-item" data-view="performance"><i data-lucide="gauge" aria-hidden="true"></i><span>Rendimiento</span></button>
         <button class="nav-item" data-view="settings"><i data-lucide="sliders-horizontal" aria-hidden="true"></i><span>Ajustes</span></button>
         <button id="owner-nav" class="nav-item owner-nav" data-view="owner" hidden><i data-lucide="crown" aria-hidden="true"></i><span>Owner</span></button>
@@ -91,6 +90,7 @@
           <div class="stage-placeholder"><small>MINECRAFT <span class="selected-version-label">1.21.11</span></small><strong>Valiand</strong><span></span></div>
           <div class="stage-status"><strong id="health-label">REVISANDO</strong><small id="health-detail">Comprobando componentes</small><span id="java-status" hidden>Java…</span><span id="mc-status" hidden>Minecraft…</span><span id="mod-status" hidden>Valiand…</span></div>
           <div class="stage-launch"><div class="play-slot"><button class="primary play-action">PLAY</button><div id="launch-progress" class="launch-progress" role="status" aria-live="polite" hidden><p id="launch-detail">Comprobando componentes…</p><div class="launch-progress-head"><strong id="launch-stage">Preparando</strong><span id="launch-percent">0%</span></div><div class="launch-progress-track"><span id="launch-progress-bar"></span></div><button id="cancel-launch" class="launch-cancel" type="button" title="Cancelar inicio" aria-label="Cancelar inicio"><i data-lucide="x" aria-hidden="true"></i></button></div></div><button id="kill-game" class="secondary danger-action" hidden><i data-lucide="power" aria-hidden="true"></i><span>Cerrar Minecraft</span></button></div>
+          <button id="open-server-map" class="secondary stage-map" type="button" title="Ver el mapa en vivo del servidor" hidden><i data-lucide="map" aria-hidden="true"></i><span>Mapa</span></button>
         </article>
       </section>
 
@@ -150,28 +150,11 @@
         <article class="panel card subview-body"><div class="info-panel"><div class="info-panel-head"><select id="log-file" aria-label="Registro a mostrar"><option value="">Sin registros</option></select></div><small id="log-meta" class="info-meta"></small><pre id="log-output" class="log-output" tabindex="0" aria-label="Contenido del registro"></pre></div><div class="tile-grid"><div class="card-row action-tile"><i data-lucide="copy" aria-hidden="true"></i><div class="card-text"><strong>Copiar este registro</strong></div><div class="card-controls"><button id="copy-log" class="secondary">Copiar</button></div><small class="tile-status" role="status"></small></div><div class="card-row action-tile"><i data-lucide="refresh-cw" aria-hidden="true"></i><div class="card-text"><strong>Buscar registros nuevos</strong></div><div class="card-controls"><button id="refresh-logs" class="secondary">Actualizar</button></div><small class="tile-status" role="status"></small></div></div></article>
       </section>
 
-      <section class="view" data-view-panel="servers">
-        <div class="view-columns">
-          <div class="view-column">
-          <div class="view-toolbar"><button id="ping-all-servers" class="secondary" hidden>Actualizar todos</button></div>
-          <article id="network-servers" class="panel network-panel" aria-live="polite" hidden></article>
-          </div>
-          <div class="view-column">
-          <article id="network-news-panel" class="panel card network-news-panel" hidden>
-            <div class="card-head"><i data-lucide="newspaper" aria-hidden="true"></i><div class="card-text"><span class="panel-kicker">NOTICIAS</span><h3>Novedades de la red</h3></div></div>
-            <div id="network-news" class="card-body"></div>
-          </article>
-          <article id="server-form-panel" class="panel server-form advanced-only" hidden>
-            <form id="server-form" class="server-form-row">
-              <div class="library-select"><label for="server-name">Nombre</label><input id="server-name" maxlength="48" placeholder="Mi servidor" /></div>
-              <div class="library-select"><label for="server-address" title="Sin puerto se usa 25565, o el que publique el servidor en su registro SRV (como Aternos). Respeta las mayúsculas del nombre.">Dirección</label><input id="server-address" maxlength="260" placeholder="play.ejemplo.net o 1.2.3.4:25565" title="Sin puerto se usa 25565, o el que publique el servidor en su registro SRV (como Aternos). Respeta las mayúsculas del nombre." required /></div>
-              <div class="actions"><button id="cancel-server-form" class="secondary" type="button">Cancelar</button><button class="primary" type="submit">Añadir</button></div>
-            </form>
-            <small id="server-feedback" class="muted-copy"></small>
-          </article>
-          <article class="panel card advanced-only"><div class="card-head"><i data-lucide="server" aria-hidden="true"></i><div class="card-text"><span class="panel-kicker">TUS SERVIDORES</span><h3>Servidores guardados</h3></div><div class="card-action"><button id="show-server-form" class="secondary">Añadir servidor</button></div></div><div class="card-body"><div id="server-list" class="content-list server-list"><p class="muted-copy">Todavía no añadiste servidores.</p></div></div></article>
-          </div>
-        </div>
+      <section class="view" data-view-panel="news">
+        <article class="panel card news-view">
+          <div class="card-head"><i data-lucide="newspaper" aria-hidden="true"></i><div class="card-text"><span class="panel-kicker">NOTICIAS</span><h3 id="news-title">Novedades</h3></div></div>
+          <div id="news-list" class="card-body"><p class="muted-copy">Todavía no hay noticias.</p></div>
+        </article>
       </section>
 
       <section class="view" data-view-panel="performance">

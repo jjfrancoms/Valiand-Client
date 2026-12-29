@@ -542,6 +542,11 @@ pub fn validate_request(request: &OwnerPublishRequest) -> Result<(), String> {
     if ids.is_empty() {
         return Err("La red necesita al menos un servidor".into());
     }
+    match &request.network["primaryServer"] {
+        Value::Null => {}
+        Value::String(id) if ids.contains(id) => {}
+        _ => return Err("El servidor principal tiene que ser uno de tus servidores".into()),
+    }
     for id in &request.deleted_servers {
         if !valid_server_id(id) || ids.contains(id) {
             return Err(format!("No se puede borrar el servidor {id}"));
@@ -996,6 +1001,19 @@ mod tests {
         assert!(with(json!({ "buttons": [{ "label": "", "url": "https://discord.gg/abc" }] })).is_err());
         let three = json!([{ "label": "a", "url": "https://a.example" }, { "label": "b", "url": "https://b.example" }, { "label": "c", "url": "https://c.example" }]);
         assert!(with(json!({ "buttons": three })).is_err());
+    }
+
+    #[test]
+    fn primary_server_must_be_one_of_the_servers() {
+        let with = |primary: Value| {
+            let mut request = request(vec![("survival", server())]);
+            request.network["primaryServer"] = primary;
+            validate_request(&request)
+        };
+        assert!(with(Value::Null).is_ok());
+        assert!(with(json!("survival")).is_ok());
+        assert!(with(json!("creativo")).is_err());
+        assert!(with(json!(3)).is_err());
     }
 
     #[test]

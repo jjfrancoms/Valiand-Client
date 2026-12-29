@@ -1,0 +1,18 @@
+/* Inicio y Noticias: botón del mapa en vivo junto al estado, icono de
+   Noticias en la barra lateral con un punto si hay noticias sin leer, y la
+   vista de noticias. */
+
+.stage-map { position: absolute; z-index: 3; right: 22px; bottom: 24px; display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 7px; background: color-mix(in srgb, var(--gray-00) 68%, transparent); }
+.stage-map[hidden] { display: none; }
+.stage-map svg { width: 15px; height: 15px; }
+
+.rail-news[hidden] { display: none; }
+.rail-news svg { width: 20px; height: 20px; }
+.news-dot { position: absolute; top: 7px; right: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--gray-01), 0 0 8px color-mix(in srgb, var(--danger) 60%, transparent); }
+.news-dot[hidden] { display: none; }
+
+.news-view { max-width: 760px; }
+.news-view .network-news { margin-top: 0; }
+.news-view .network-news article { padding: 14px 16px; }
+.news-view .network-news p { font-size: 14px; }
+.news-new { margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger-soft); font-size: 10.5px; font-weight: 600; letter-spacing: .04em; vertical-align: 2px; }

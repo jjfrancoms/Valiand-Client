@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { assetName, buildNetwork, publicKeyFromPrivate, sha512, validateDiscord, validateManagedPath, verifyNetwork } from "./build-network.mjs";
+import { assetName, buildNetwork, publicKeyFromPrivate, sha512, validateDiscord, validatePrimaryServer, validateManagedPath, verifyNetwork } from "./build-network.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = join(here, "fixtures", "network");
@@ -157,6 +157,14 @@ test("Discord: invitación y hasta dos botones https", () => {
   assert.throws(() => validateDiscord({ buttons: [{ label: "x", url: "http://a.b" }] }));
   assert.throws(() => validateDiscord({ buttons: [{ label: "", url: "https://a.b" }] }));
   assert.throws(() => validateDiscord({ buttons: [1, 2, 3].map(() => ({ label: "x", url: "https://a.b" })) }));
+});
+
+test("Servidor principal: opcional y siempre uno de la red", () => {
+  assert.equal(validatePrimaryServer(undefined, ["survival"]), null);
+  assert.equal(validatePrimaryServer("", ["survival"]), null);
+  assert.equal(validatePrimaryServer("survival", ["creativo", "survival"]), "survival");
+  assert.throws(() => validatePrimaryServer("otro", ["survival"]));
+  assert.throws(() => validatePrimaryServer(3, ["survival"]));
 });
 
 // Regenera la muestra que usan las pruebas de Rust: node scripts/network.test.mjs --write-fixture
