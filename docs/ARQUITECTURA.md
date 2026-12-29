@@ -15,9 +15,9 @@ va en un archivo nuevo, no al final del más grande.
 | `instances.rs` | Instancias básicas (`instances.json`). |
 | `professional/` | Instancias administradas: `library` (contenido e integridad), `backups`, `hardware` (Java y equipo), `performance`, `crash`, `modrinth`. |
 | `launch.rs` | Arranque, cancelación y control del proceso del juego. |
-| `network.rs`, `network_sync.rs` | Índice firmado de la red y sincronización de sus servidores. |
+| `network/`, `network_sync.rs` | Red de servidores: `index` (formato firmado), `validate`, `fetch`, `sync` (archivos) y `overview`; y la sincronización de cada servidor. |
 | `servers.rs`, `servers_dat.rs` | Servidores guardados por el jugador. |
-| `owner.rs` | Panel del propietario de la red (GitHub). |
+| `owner.rs` | Panel del propietario de la red (GitHub). La interfaz está en `launcher/src/owner/`. |
 | `diagnostics.rs`, `logs.rs` | Estado, diagnóstico y registros. |
 | `discord.rs` | Rich Presence (siempre activo) y sus botones. |
 | `updater.rs`, `migration.rs`, `paths.rs` | Actualizaciones, traslado desde Aureus y rutas. |
