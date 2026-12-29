@@ -706,7 +706,7 @@ async fn check_launcher_update() -> Result<UpdateStatus, String> {
         .user_agent(concat!("Valiand-Client/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|e| e.to_string())?
-        .get("https://api.github.com/repos/jjfrancoms/aureus-client/releases/latest")
+        .get("https://api.github.com/repos/jjfrancoms/Valiand-Client/releases/latest")
         .send()
         .await
         .map_err(|e| e.to_string())?
@@ -729,7 +729,7 @@ async fn check_launcher_update() -> Result<UpdateStatus, String> {
         release_url: response
             .get("html_url")
             .and_then(|v| v.as_str())
-            .unwrap_or("https://github.com/jjfrancoms/aureus-client/releases")
+            .unwrap_or("https://github.com/jjfrancoms/Valiand-Client/releases")
             .into(),
         signed_install_required: true,
     })

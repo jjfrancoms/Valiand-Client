@@ -71,9 +71,13 @@ pub fn migrate_folder(base: &Path) -> Vec<String> {
                  Lo que sigue en esta carpeta ya existía allí y no se tocó.\n",
             );
         }
-        fix_paths(&path, &legacy);
     }
-    rename_instance_files(&path.join("instances-data"));
+    // Estos dos pasos no dependen de lo anterior y se repiten cada vez: son
+    // baratos y así también corrigen datos que se trasladaron antes.
+    for folder in ["instances-data", "backups"] {
+        rename_instance_files(&path.join(folder));
+    }
+    fix_paths(&path, &legacy);
     account_uuids(&path.join("accounts.json"))
 }
 
@@ -147,12 +151,19 @@ fn rename_instance_files(instances: &Path) {
 }
 
 /// Cambia las rutas que apuntaban a la carpeta antigua, tal como quedan
-/// escritas en JSON (en Windows, con las barras invertidas escapadas).
+/// escritas en JSON (en Windows, con las barras invertidas escapadas): en las
+/// listas de instancias y en el `valiand-*.json` de cada instancia y copia.
 fn fix_paths(path: &Path, legacy: &Path) {
     let old = legacy.to_string_lossy().to_string();
     let new = path.to_string_lossy().to_string();
-    for name in PATH_FILES {
-        let file = path.join(name);
+    let mut files: Vec<PathBuf> = PATH_FILES.iter().map(|name| path.join(name)).collect();
+    for folder in ["instances-data", "backups"] {
+        let Ok(entries) = fs::read_dir(path.join(folder)) else { continue };
+        for entry in entries.flatten() {
+            files.extend(INSTANCE_FILES.iter().map(|(_, name)| entry.path().join(name)));
+        }
+    }
+    for file in files {
         let Ok(text) = fs::read_to_string(&file) else { continue };
         let fixed = text
             .replace(&old.replace('\\', "\\\\"), &new.replace('\\', "\\\\"))
@@ -205,7 +216,11 @@ mod tests {
         let base = temp("rename");
         let legacy = base.join(LEGACY_DIR);
         fs::create_dir_all(legacy.join("instances-data/survival")).unwrap();
-        fs::write(legacy.join("instances-data/survival/aureus-instance.json"), "{}").unwrap();
+        fs::write(
+            legacy.join("instances-data/survival/aureus-instance.json"),
+            format!("{{\"gameDirectory\":\"{}/instances-data/survival\"}}", legacy.display()),
+        )
+        .unwrap();
         fs::write(
             legacy.join("managed-instances.json"),
             format!("{{\"javaPath\":\"{}/runtimes/java\"}}", legacy.display()),
@@ -214,7 +229,8 @@ mod tests {
         migrate_folder(&base);
         let path = base.join(DATA_DIR);
         assert!(!legacy.exists());
-        assert!(path.join("instances-data/survival/valiand-instance.json").is_file());
+        let instance = fs::read_to_string(path.join("instances-data/survival/valiand-instance.json")).unwrap();
+        assert!(instance.contains("Valiand Client/instances-data/survival"));
         let managed = fs::read_to_string(path.join("managed-instances.json")).unwrap();
         assert!(managed.contains("Valiand Client/runtimes/java"));
         assert!(!managed.contains(LEGACY_DIR));

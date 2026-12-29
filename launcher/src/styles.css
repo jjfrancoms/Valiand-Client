@@ -2052,3 +2052,27 @@ label.setting-tile, .setting-tile-hit { cursor: pointer; }
 .setting-tile-sub span { flex: 1; }
 .card-wide > .setting-grid-compact .setting-tile { min-height: 108px; }
 @media (prefers-reduced-motion: reduce) { .setting-tile, .setting-tile-icon, .setting-tile-state { transition: none; } }
+
+/* ── Herramientas en tarjetas (Biblioteca y Rendimiento) ──────────────────
+   El mismo lenguaje que Ajustes: cada herramienta es una tarjeta con su
+   icono en un recuadro, el nombre y sus botones abajo. Las que necesitan
+   todo el ancho (Java, registros, memoria, listas) ocupan la fila entera.   */
+.tile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; padding: 14px; }
+.panel .tile-grid > .card-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); grid-auto-rows: auto; align-content: start; align-items: center; gap: 12px; min-width: 0; padding: 14px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-panel-2); transition: border-color .16s ease; }
+.panel .tile-grid > .card-row[hidden] { display: none; }
+.panel .tile-grid > .card-row:hover { border-color: var(--ui-line-strong); }
+.panel .tile-grid > .card-row > .icon, .panel .tile-grid > .card-row > svg.brand { box-sizing: border-box; width: 34px; height: 34px; padding: 8px; margin: 0; border-radius: 9px; background: color-mix(in srgb, var(--gray-19) 6%, transparent); color: var(--ui-text-2); }
+.panel .tile-grid > .card-row > .card-text strong { font-size: 13.5px; }
+.panel .tile-grid > .card-row > .card-controls { grid-column: 1 / -1; justify-content: flex-start; align-self: end; }
+.panel .tile-grid > .card-row > .card-wide { grid-column: 1 / -1; }
+.panel .tile-grid .feature-tags { justify-content: flex-start; }
+.panel .tile-grid > .memory-row { grid-template-columns: 34px minmax(0, 1fr) auto; }
+.panel .tile-grid > .memory-row > .card-controls { grid-column: auto; justify-content: flex-end; }
+.panel .tile-grid > .java-settings, .panel .tile-grid > .log-viewer, .panel .tile-grid > .memory-row, .panel .tile-grid > .feature-list, .panel .tile-grid > .performance-bundle { grid-column: 1 / -1; }
+@media (prefers-reduced-motion: reduce) { .panel .tile-grid > .card-row { transition: none; } }
+.panel .tile-grid .card-controls select { width: 100%; min-width: 0; }
+/* Ruta de la instancia en una sola línea; la
+   ruta completa queda en el texto emergente. */
+#minecraft-path { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* «Exportar .txt» y «Limpiar» solo aparecen cuando hay un diagnóstico. */
+#export-diagnostics:disabled, #clear-diagnostics:disabled { display: none; }

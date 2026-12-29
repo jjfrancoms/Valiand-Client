@@ -57,7 +57,7 @@ const pageCopy: Record<ViewName, [string, string]> = {
 // Enlaces de la barra superior. Pega aquí la invitación de tu servidor de
 // Discord (https://discord.gg/…); mientras esté vacía, el ícono no se muestra.
 const DISCORD_INVITE_URL = "https://discord.gg/uvfgdDteEP";
-const GITHUB_REPOSITORY_URL = "https://github.com/jjfrancoms/aureus-client";
+const GITHUB_REPOSITORY_URL = "https://github.com/jjfrancoms/Valiand-Client";
 const isDiscordInvite = (url: string) => /^https:\/\/(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]+\/?$/.test(url);
 let activeInstance: ManagedInstance | null = null;
 let toastTimer: number | undefined;
@@ -442,6 +442,7 @@ function applyStatus(status: Status) {
   el("#mc-status").textContent = status.minecraftDirectory ? status.minecraftVersion : "No detectado";
   el("#mod-status").textContent = status.modInstalled ? "Instalado" : "Pendiente";
   el("#minecraft-path").textContent = status.minecraftDirectory ?? "No se encontró la carpeta de Minecraft";
+  el("#minecraft-path").title = status.minecraftDirectory ?? "";
   el("#client-id").textContent = status.clientId;
 }
 

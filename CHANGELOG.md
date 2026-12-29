@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3
+
+- **Opciones en tarjetas:** las opciones de activar y desactivar de Ajustes, Rendimiento y Owner son tarjetas en cuadrícula, con icono y una franja ACTIVADO / DESACTIVADO. Las herramientas de Biblioteca y Rendimiento también se muestran como tarjetas.
+- **Discord como un juego:** Valiand aparece en Discord desde que abres el launcher («En el launcher») y, al jugar, con la versión, la modalidad y el servidor. Ya no hay opción para activarlo; si no quieres mostrarlo, ocúltalo en Discord › Ajustes › Privacidad de la actividad. Si Discord se abre después del launcher, se conecta solo.
+- **Traslado completo desde Aureus:** si tu carpeta «Valiand Client» ya existía, ahora se traen también las instancias, mundos, copias de seguridad, versiones de Java y cuentas que se habían quedado en «Aureus Launcher», sin sobrescribir nada. También se arreglan las rutas guardadas y las sesiones, para no tener que iniciar sesión otra vez.
+- El repositorio ahora se llama **Valiand-Client**. Los enlaces antiguos siguen funcionando.
+
 ## 1.0.2
 
 - Discord Rich Presence activado: con **Ajustes › Discord Rich Presence** encendido, Discord muestra «Jugando a Valiand Client» con el logo, la versión de Minecraft, el modo de juego y, si quieres, el servidor.

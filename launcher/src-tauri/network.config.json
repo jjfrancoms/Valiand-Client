@@ -1,5 +1,5 @@
 {
-  "indexUrl": "https://github.com/jjfrancoms/aureus-client/releases/download/network/network.json",
+  "indexUrl": "https://github.com/jjfrancoms/Valiand-Client/releases/download/network/network.json",
   "publicKey": "YoNiG5vSjXtt-P3zKaxQxc_7Sw_2yvIKURMSXNz-EMs",
   "allowedHosts": [
     "github.com",
@@ -7,5 +7,5 @@
     "release-assets.githubusercontent.com",
     "cdn.modrinth.com"
   ],
-  "repository": "jjfrancoms/aureus-client"
+  "repository": "jjfrancoms/Valiand-Client"
 }

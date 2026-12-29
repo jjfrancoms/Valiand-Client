@@ -22,7 +22,7 @@ Discord Rich Presence está desactivado por defecto. Si el usuario lo activa, el
 
 El ping de la lista de servidores se conecta directamente al servidor que el usuario añadió, igual que la lista multijugador de Minecraft.
 
-Para preguntas de privacidad o solicitudes relacionadas con este proyecto, abre una incidencia en [GitHub Issues](https://github.com/jjfrancoms/aureus-client/issues) sin incluir tokens, contraseñas ni otros datos sensibles.
+Para preguntas de privacidad o solicitudes relacionadas con este proyecto, abre una incidencia en [GitHub Issues](https://github.com/jjfrancoms/Valiand-Client/issues) sin incluir tokens, contraseñas ni otros datos sensibles.
 
 ---
 
@@ -36,4 +36,4 @@ Microsoft sign-in uses OAuth Authorization Code with PKCE and a temporary localh
 
 The launcher communicates directly with official Microsoft, Xbox Live, XSTS and Minecraft services to verify game ownership and obtain the player's public profile. Those services are governed by their respective privacy policies.
 
-Configuration, instances, logs and performance data remain on the user's device until the user deletes them or removes the application's data. Diagnostic files are never uploaded automatically; session tokens and the home folder path are hidden when a log is shown or copied in the launcher. Discord Rich Presence is off by default; when enabled it sends the Minecraft version, game mode and start time to the local Discord app, and the server address only if that separate option is enabled. Server list pings connect directly to the servers the user added. For privacy questions, open a [GitHub issue](https://github.com/jjfrancoms/aureus-client/issues) without including passwords, tokens or other sensitive information.
+Configuration, instances, logs and performance data remain on the user's device until the user deletes them or removes the application's data. Diagnostic files are never uploaded automatically; session tokens and the home folder path are hidden when a log is shown or copied in the launcher. Discord Rich Presence is off by default; when enabled it sends the Minecraft version, game mode and start time to the local Discord app, and the server address only if that separate option is enabled. Server list pings connect directly to the servers the user added. For privacy questions, open a [GitHub issue](https://github.com/jjfrancoms/Valiand-Client/issues) without including passwords, tokens or other sensitive information.
