@@ -1,4 +1,4 @@
-package dev.aureus.client.config;
+package dev.valiand.client.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -15,7 +15,7 @@ import java.util.Map;
 
 public final class ClientConfig {
     private static final int CURRENT_CONFIG_VERSION = 6;
-    private static final Path PATH = FabricLoader.getInstance().getConfigDir().resolve("aureus-client.json");
+    private static final Path PATH = FabricLoader.getInstance().getConfigDir().resolve("valiand-client.json");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static ClientConfig instance = new ClientConfig();
 

@@ -1,9 +1,9 @@
-package dev.aureus.client.ui;
+package dev.valiand.client.ui;
 
-import dev.aureus.client.compat.CompatibilityReport;
-import dev.aureus.client.config.ClientConfig;
-import dev.aureus.client.metrics.CombatMetrics;
-import dev.aureus.client.metrics.FrameMetrics;
+import dev.valiand.client.compat.CompatibilityReport;
+import dev.valiand.client.config.ClientConfig;
+import dev.valiand.client.metrics.CombatMetrics;
+import dev.valiand.client.metrics.FrameMetrics;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;

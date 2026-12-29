@@ -32,7 +32,7 @@ pub const DISABLED_MODS_DIR: &str = "mods-desactivados";
 pub const NOT_CONFIGURED: &str =
     "La red de servidores todavía no está configurada en este launcher";
 const CONFIG_JSON: &str = include_str!("../network.config.json");
-const STATE_FILE: &str = "aureus-network-state.json";
+const STATE_FILE: &str = "valiand-network-state.json";
 const MAX_INDEX_BYTES: u64 = 1024 * 1024;
 const MAX_SIGNATURE_BYTES: u64 = 512;
 const MAX_MANIFEST_BYTES: u64 = 4 * 1024 * 1024;
@@ -219,7 +219,7 @@ pub struct ServerManifest {
     pub files: Vec<ManifestFile>,
 }
 
-/// Lo que Aureus instaló la última vez en una instancia de servidor. Solo
+/// Lo que Valiand instaló la última vez en una instancia de servidor. Solo
 /// estos archivos se pueden borrar cuando el owner los retira.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -292,7 +292,7 @@ pub fn valid_map_url(value: &str) -> Option<tauri::Url> {
         .then_some(url)
 }
 
-/// Abre el mapa en vivo de un servidor en una ventana de Aureus. La página es
+/// Abre el mapa en vivo de un servidor en una ventana de Valiand. La página es
 /// externa: esa ventana no tiene ningún permiso del launcher.
 #[tauri::command]
 pub async fn open_server_map(app: tauri::AppHandle, url: String, title: String) -> Result<(), String> {
@@ -418,7 +418,7 @@ pub fn managed_path(path: &str) -> Result<PathBuf, String> {
 pub fn validate_index(config: &NetworkConfig, index: &NetworkIndex) -> Result<(), String> {
     if index.schema != SCHEMA {
         return Err(
-            "Esta versión de Aureus no entiende el formato de la red; actualiza el launcher".into(),
+            "Esta versión de Valiand no entiende el formato de la red; actualiza el launcher".into(),
         );
     }
     if index.name.trim().is_empty() || index.name.chars().count() > 48 {
@@ -466,7 +466,7 @@ pub fn validate_manifest(
 ) -> Result<(), String> {
     if manifest.schema != SCHEMA {
         return Err(
-            "Esta versión de Aureus no entiende el manifiesto; actualiza el launcher".into(),
+            "Esta versión de Valiand no entiende el manifiesto; actualiza el launcher".into(),
         );
     }
     if manifest.id != entry.id || manifest.minecraft != entry.minecraft {
@@ -519,7 +519,7 @@ pub fn verify_index(
     let signature = Signature::from_slice(&signature)
         .map_err(|_| "La firma de la red no es válida".to_string())?;
     key.verify_strict(index_bytes, &signature).map_err(|_| {
-        "La lista de servidores no está firmada por el owner; Aureus no la usará".to_string()
+        "La lista de servidores no está firmada por el owner; Valiand no la usará".to_string()
     })?;
     let index: NetworkIndex = serde_json::from_slice(index_bytes)
         .map_err(|error| format!("La lista de servidores no es válida: {error}"))?;
@@ -551,7 +551,7 @@ pub fn parse_manifest(
 pub fn accept_sequence(last_seen: Option<u64>, sequence: u64) -> Result<(), String> {
     match last_seen {
         Some(last) if sequence < last => Err(
-            "La lista de servidores es más antigua que la que ya tenías; Aureus no la usará".into(),
+            "La lista de servidores es más antigua que la que ya tenías; Valiand no la usará".into(),
         ),
         _ => Ok(()),
     }
@@ -697,7 +697,7 @@ pub fn read_state(root: &Path) -> ManagedState {
         .unwrap_or_default()
 }
 
-/// Resultado de comparar una instancia de servidor con lo que Aureus instaló
+/// Resultado de comparar una instancia de servidor con lo que Valiand instaló
 /// en su última sincronización.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct ServerFilesCheck {
@@ -832,7 +832,7 @@ pub async fn apply_plan(
             fs::remove_file(&target).map_err(|error| error.to_string())?;
         } else {
             // El jugador lo cambió: se aparta en vez de borrarlo.
-            move_aside(&target, &root.join("aureus-retirados"))?;
+            move_aside(&target, &root.join("valiand-retirados"))?;
         }
         removed += 1;
     }
@@ -871,7 +871,7 @@ pub async fn apply_plan(
 pub fn http_client(config: &NetworkConfig) -> Result<reqwest::Client, String> {
     let redirect_config = config.clone();
     reqwest::Client::builder()
-        .user_agent(concat!("Aureus-Launcher/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Valiand-Client/", env!("CARGO_PKG_VERSION")))
         .https_only(true)
         .redirect(reqwest::redirect::Policy::custom(move |attempt| {
             if attempt.previous().len() >= 8 {
@@ -1197,7 +1197,7 @@ mod tests {
 
     fn temp_root(name: &str) -> PathBuf {
         let root =
-            std::env::temp_dir().join(format!("aureus-network-test-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("valiand-network-test-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("mods")).unwrap();
         root
@@ -1342,8 +1342,8 @@ mod tests {
         fs::write(root.join("mods/retirado.jar"), b"retirado").unwrap();
         fs::write(root.join("mods/del-jugador.jar"), b"jugador").unwrap();
         fs::write(
-            root.join("mods/aureus-client-minecraft-1.21.11.jar"),
-            b"aureus",
+            root.join("mods/valiand-client-minecraft-1.21.11.jar"),
+            b"valiand",
         )
         .unwrap();
         fs::write(root.join("mods/apagado.jar.disabled"), b"x").unwrap();
@@ -1375,7 +1375,7 @@ mod tests {
             &root,
             &manifest,
             &previous,
-            &["aureus-client-minecraft-1.21.11.jar"],
+            &["valiand-client-minecraft-1.21.11.jar"],
         )
         .unwrap();
         let downloads: Vec<_> = plan
@@ -1443,7 +1443,7 @@ mod tests {
         assert_eq!(outcome.removed, 2);
         assert_eq!(outcome.disabled, ["del-jugador.jar"]);
         assert!(!root.join("mods/retirado.jar").exists());
-        assert!(root.join("aureus-retirados/editado.jar").exists());
+        assert!(root.join("valiand-retirados/editado.jar").exists());
         assert!(root
             .join(DISABLED_MODS_DIR)
             .join("del-jugador.jar")

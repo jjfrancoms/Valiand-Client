@@ -1,4 +1,5 @@
-import { createIcons, Activity, AppWindow, ArrowLeft, CloudDownload, Coffee, Copy, Cpu, Crown, Download, FileSearch, FlaskConical, FolderOpen, Gamepad2, Gauge, GitCompare, ImagePlus, Info, Library, ListChecks, Lock, LogIn, LogOut, MemoryStick, Newspaper, Package, PackageSearch, PanelTop, Power, Puzzle, RefreshCw, ScrollText, Server, Settings, Settings2, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Type, UserPlus, UserRound, Wrench, X } from "lucide";
+import { createIcons, Activity, AppWindow, ArrowLeft, CloudDownload, Coffee, Copy, Cpu, Crown, Download, FileSearch, FlaskConical, FolderOpen, Gamepad2, Gauge, ImagePlus, Info, Library, ListChecks, Lock, LogIn, LogOut, MemoryStick, Newspaper, Package, PackageSearch, PanelTop, Power, Puzzle, RefreshCw, ScrollText, Server, Settings, Settings2, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Type, UserPlus, UserRound, Wrench, X } from "lucide";
+import { askText, confirmAction, pickFile, saveFile } from "./dialogs";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { getVersion } from "@tauri-apps/api/app";
@@ -12,7 +13,7 @@ import { paintAvatar, renderSkinBody, renderSkinHead, SkinViewer } from "./skin-
 type Status = { clientId: string; minecraftVersion: string; minecraftDirectory: string | null; modInstalled: boolean; javaAvailable: boolean; fabricInstalled: boolean; fabricApiInstalled: boolean };
 type LoginStart = { authorizationUrl: string };
 type MinecraftSession = { username: string; uuid: string };
-type Diagnostics = { operatingSystem: string; architecture: string; javaVersion: string; minecraftDirectory: string; fabricInstalled: boolean; fabricApiInstalled: boolean; aureusInstalled: boolean; latestLogTail: string };
+type Diagnostics = { operatingSystem: string; architecture: string; javaVersion: string; minecraftDirectory: string; fabricInstalled: boolean; fabricApiInstalled: boolean; valiandInstalled: boolean; latestLogTail: string };
 type LaunchProgress = { percent: number; stage: string; detail: string };
 type RuntimeStatus = { running: boolean; pid: number | null; startedAt: number | null };
 type MinecraftVersionEntry = { id: string; versionType: string; releaseTime: string; installed: boolean };
@@ -33,8 +34,6 @@ type SavedServer = { id: string; name: string; address: string };
 type ServerStatus = { online: boolean; latencyMs: number | null; version: string; playersOnline: number; playersMax: number; motd: string; favicon: string | null; error: string | null };
 type GameMode = { id: string; label: string; description: string; customized: boolean; keybindCount: number; active: boolean };
 type DiscordStatus = { available: boolean; enabled: boolean; showServer: boolean };
-type BenchmarkEntry = { id: string; label: string; measuredAt: number; averageFps: number; onePercentLow: number; memoryUsedMb: number; samples: number; memoryMb: number; enabledMods: number; mode: string | null; profile: string };
-type BenchmarkComparison = { fpsDelta: number; fpsPercent: number; lowDelta: number; lowPercent: number; memoryDelta: number; verdict: string; warnings: string[]; changes: string[] };
 type JavaPreset = { id: string; label: string; memoryMb: number; jvmArgs: string[]; description: string };
 type LogFile = { id: string; label: string; kind: string; modified: number; size: number };
 type LogContent = { id: string; label: string; text: string; truncated: boolean; size: number };
@@ -47,7 +46,7 @@ type ViewName = "home" | "instances" | "servers" | "performance" | "account" | "
 const el = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const all = <T extends HTMLElement>(selector: string) => [...document.querySelectorAll<T>(selector)];
 const pageCopy: Record<ViewName, [string, string]> = {
-  home: ["Inicio", "Prepara Minecraft para jugar con Aureus."],
+  home: ["Inicio", "Prepara Minecraft para jugar con Valiand."],
   instances: ["Biblioteca", ""],
   servers: ["Servidores", ""],
   performance: ["Rendimiento", ""],
@@ -99,9 +98,9 @@ async function installPendingUpdate() {
   const globalButton = el<HTMLButtonElement>("#global-update");
   const globalLabel = el<HTMLElement>("#global-update-label");
   globalButton.disabled = true;
-  setUpdateArrow(`Descargando Aureus ${version}…`);
+  setUpdateArrow(`Descargando Valiand ${version}…`);
   globalLabel.textContent = "0%";
-  title.textContent = `Instalando Aureus ${version}`;
+  title.textContent = `Instalando Valiand ${version}`;
   status.textContent = "Descargando y verificando la firma…";
   progress.hidden = false;
   try {
@@ -117,7 +116,7 @@ async function installPendingUpdate() {
       globalLabel.textContent = total > 0 ? `${percent}%` : "…";
     });
     title.textContent = "Actualización instalada";
-    status.textContent = "Reiniciando Aureus…";
+    status.textContent = "Reiniciando Valiand…";
     bar.style.width = "100%";
     pendingUpdate = null;
     await relaunch();
@@ -126,7 +125,7 @@ async function installPendingUpdate() {
     status.textContent = String(error);
     progress.hidden = true;
     globalLabel.textContent = "";
-    setUpdateArrow(`Reintentar la actualización a Aureus ${version}`);
+    setUpdateArrow(`Reintentar la actualización a Valiand ${version}`);
     showNotice(`Actualización no completada: ${String(error)}`, "error");
   } finally {
     updateInProgress = false;
@@ -135,30 +134,7 @@ async function installPendingUpdate() {
   }
 }
 
-// Aureus pasa a llamarse Valiand Client desde la versión 1.0.0. Valiand es otra
-// app (otro identificador), así que no se instala encima: se avisa y se abre la
-// página de descarga. Hasta que exista esa versión no se muestra nada.
-let valiandDownloadUrl: string | null = null;
-const isValiandRelease = (version: string) => Number(version.split(".")[0]) >= 1;
-
-function openValiandDownload() {
-  if (valiandDownloadUrl) void openUrl(valiandDownloadUrl).catch(error => showNotice(`No se pudo abrir el enlace: ${String(error)}`, "error"));
-}
-
-function showValiandNotice(version: string) {
-  valiandDownloadUrl = `${GITHUB_REPOSITORY_URL}/releases/tag/v${encodeURIComponent(version)}`;
-  el("#updater-title").textContent = "Aureus ahora es Valiand Client";
-  el("#updater-status").textContent = "Descarga Valiand Client e instálalo. Aureus ya no recibirá más actualizaciones.";
-  el("#check-update-now").textContent = "Descargar Valiand";
-  const globalButton = el<HTMLButtonElement>("#global-update");
-  globalButton.hidden = false;
-  globalButton.disabled = false;
-  el("#global-update-label").textContent = "";
-  setUpdateArrow("Aureus ahora es Valiand Client. Descárgalo para seguir recibiendo actualizaciones.");
-  showNotice("Aureus ahora es Valiand Client. Descárgalo para seguir recibiendo actualizaciones.", "neutral", { label: "Descargar Valiand", run: openValiandDownload });
-}
-
-async function checkForAureusUpdate(manual = false) {
+async function checkForValiandUpdate(manual = false) {
   if (updateInProgress) return;
   const title = el<HTMLElement>("#updater-title");
   const status = el<HTMLElement>("#updater-status");
@@ -173,7 +149,7 @@ async function checkForAureusUpdate(manual = false) {
   try {
     pendingUpdate = await check();
     if (!pendingUpdate) {
-      title.textContent = "Aureus está actualizado";
+      title.textContent = "Valiand está actualizado";
       status.textContent = "";
       button.textContent = "Buscar ahora";
       globalButton.hidden = true;
@@ -181,13 +157,7 @@ async function checkForAureusUpdate(manual = false) {
       if (manual) showNotice("No hay actualizaciones disponibles.", "success");
       return;
     }
-    if (isValiandRelease(pendingUpdate.version)) {
-      const version = pendingUpdate.version;
-      pendingUpdate = null;
-      showValiandNotice(version);
-      return;
-    }
-    title.textContent = `Aureus ${pendingUpdate.version} está disponible`;
+    title.textContent = `Valiand ${pendingUpdate.version} está disponible`;
     // La descripción de la release está pensada para la página de descargas;
     // aquí basta un resumen y un enlace a las novedades de esa versión.
     const notesUrl = `${GITHUB_REPOSITORY_URL}/releases/tag/v${encodeURIComponent(pendingUpdate.version)}`;
@@ -198,13 +168,13 @@ async function checkForAureusUpdate(manual = false) {
     globalButton.hidden = false;
     globalButton.disabled = false;
     globalLabel.textContent = "";
-    setUpdateArrow(`Actualizar Aureus a ${pendingUpdate.version}. Se descarga, se verifica y Aureus se reinicia.`);
+    setUpdateArrow(`Actualizar Valiand a ${pendingUpdate.version}. Se descarga, se verifica y Valiand se reinicia.`);
     showNotice(`Nueva versión ${pendingUpdate.version} disponible.`, "neutral");
   } catch (error) {
     const message = String(error);
     const platformPending = message.includes("fallback platforms") || message.includes("platforms` object");
     title.textContent = platformPending ? "Actualización de Windows en preparación" : "No se pudo comprobar";
-    status.textContent = platformPending ? "macOS terminó primero. Aureus volverá a comprobar cuando el instalador de Windows esté publicado." : message;
+    status.textContent = platformPending ? "macOS terminó primero. Valiand volverá a comprobar cuando el instalador de Windows esté publicado." : message;
     button.textContent = "Reintentar";
     // La flecha solo aparece cuando hay una versión nueva publicada; los
     // errores de comprobación se muestran en Ajustes › Actualizaciones.
@@ -224,7 +194,7 @@ function setUpdateArrow(description: string) {
 }
 
 const mediaDatabase = () => new Promise<IDBDatabase>((resolve, reject) => {
-  const request = indexedDB.open("aureus-media", 1);
+  const request = indexedDB.open("valiand-media", 1);
   request.onupgradeneeded = () => request.result.createObjectStore("assets");
   request.onsuccess = () => resolve(request.result);
   request.onerror = () => reject(request.error);
@@ -337,7 +307,7 @@ function startHomePreview(branding: HomeBranding, focus: "logo" | "background") 
   root.classList.add("home-preview");
   root.classList.toggle("home-preview-logo", focus === "logo");
   el("#home-preview-text").textContent = focus === "logo"
-    ? (branding.logo ? "Tu logo va en el círculo de arriba a la izquierda; se recorta al centro." : "Todavía no elegiste un logo: se ve el ícono de Aureus.")
+    ? (branding.logo ? "Tu logo va en el círculo de arriba a la izquierda; se recorta al centro." : "Todavía no elegiste un logo: se ve el ícono de Valiand.")
     : "Así verán el Inicio tus jugadores con los cambios sin publicar.";
   switchView("home");
 }
@@ -409,8 +379,22 @@ async function showSkinModel(png: Blob, slim: boolean | undefined, stillWanted: 
 
 type NoticeAction = { label: string; run: () => unknown };
 
+// Los avisos se cierran con la ×. Además se ocultan solos según lo importantes
+// que sean: los de éxito enseguida, los informativos un poco después. Los
+// errores y los que piden una acción se quedan hasta que se cierran.
+const NOTICE_TIMEOUT_MS = { success: 4000, neutral: 9000 } as const;
+let noticeTimer = 0;
+
+function hideNotice() {
+  window.clearTimeout(noticeTimer);
+  el("#notice").hidden = true;
+}
+
 function showNotice(message: string, tone: "neutral" | "success" | "error" = "neutral", action?: NoticeAction) {
   const notice = el("#notice");
+  window.clearTimeout(noticeTimer);
+  notice.hidden = false;
+  if (tone !== "error" && !action) noticeTimer = window.setTimeout(hideNotice, NOTICE_TIMEOUT_MS[tone]);
   const button = el<HTMLButtonElement>("#notice-action");
   el("#notice-text").textContent = message;
   notice.dataset.tone = tone;
@@ -444,7 +428,7 @@ function switchView(view: ViewName) {
   all(".view").forEach(panel => panel.classList.toggle("active", panel.dataset.viewPanel === view));
   el("#page-title").textContent = pageCopy[view][0];
   el("#page-description").textContent = pageCopy[view][1];
-  localStorage.setItem("aureus.view", view);
+  localStorage.setItem("valiand.view", view);
   document.body.classList.toggle("home-active", view === "home");
   document.body.dataset.view = view;
   syncBackgroundPlayback();
@@ -483,7 +467,7 @@ async function refresh() {
 // El aviso superior y el botón Preparar ya dicen si falta preparar; aquí solo se
 // muestra qué contiene la versión cuando ya está lista.
 function showVersionStatus(status: SelectedVersionStatus) {
-  selectedContentCopy = !status.prepared ? "" : status.mode === "aureus" ? "Aureus completo" : status.mode === "fabric" ? `Fabric · ${status.modCount} mods` : status.mode === "vanilla" ? "Vanilla preparado" : "";
+  selectedContentCopy = !status.prepared ? "" : status.mode === "valiand" ? "Valiand completo" : status.mode === "fabric" ? `Fabric · ${status.modCount} mods` : status.mode === "vanilla" ? "Vanilla preparado" : "";
   el("#version-compatibility").textContent = selectedContentCopy;
 }
 
@@ -533,16 +517,16 @@ function preferredNetworkServer(): NetworkServer | null {
   if (!network?.configured || !network.servers.length) return null;
   const selected = network.servers.find(server => server.instanceId === selectedInstanceId);
   if (selected) return selected;
-  const saved = localStorage.getItem("aureus.networkServer");
+  const saved = localStorage.getItem("valiand.networkServer");
   return network.servers.find(server => server.id === saved) ?? network.servers[0];
 }
 
 function networkModeActive() {
-  return Boolean(preferredNetworkServer()) && (selectedInstanceId.startsWith("server-") || localStorage.getItem("aureus.mode") !== "personal");
+  return Boolean(preferredNetworkServer()) && (selectedInstanceId.startsWith("server-") || localStorage.getItem("valiand.mode") !== "personal");
 }
 
 function rememberPersonalMode() {
-  localStorage.setItem("aureus.mode", "personal");
+  localStorage.setItem("valiand.mode", "personal");
   updateNetworkStage();
 }
 
@@ -554,7 +538,7 @@ function updateNetworkStage() {
     title.textContent = server.name;
     subtitle.textContent = `${server.address} · tus mods se actualizan al jugar`;
   } else {
-    title.textContent = network?.configured && network.name ? network.name : "Aureus";
+    title.textContent = network?.configured && network.name ? network.name : "Valiand";
     subtitle.textContent = "";
   }
 }
@@ -669,7 +653,7 @@ function applyNetworkMode() {
   // la red aún no se publicó o no carga, el launcher sigue en modo normal.
   const configured = Boolean(network?.configured && !network.error && network.servers.length);
   document.body.classList.toggle("has-network", configured);
-  document.body.classList.toggle("network-mode", configured && localStorage.getItem("aureus.advancedTools") !== "true");
+  document.body.classList.toggle("network-mode", configured && localStorage.getItem("valiand.advancedTools") !== "true");
   updatePingAllButton();
 }
 
@@ -677,7 +661,7 @@ function applyNetworkMode() {
 // Jugar solo tiene que comprobar los archivos.
 function prefetchNetworkServer() {
   const server = networkModeActive() ? preferredNetworkServer() : null;
-  if (!server || network?.fromCache || localStorage.getItem("aureus.networkPrefetch") === "false") return;
+  if (!server || network?.fromCache || localStorage.getItem("valiand.networkPrefetch") === "false") return;
   prefetchServerId = server.id;
   setInstallNote(server.id, "Preparando…");
   networkPrefetch = invoke<NetworkSyncResult>("sync_network_server", { id: server.id, quiet: true })
@@ -713,7 +697,7 @@ function renderNetwork(overview: NetworkOverview) {
     heading.append(title, recheck);
     const content: HTMLElement[] = [heading];
     if (overview.error) {
-      content.push(Object.assign(document.createElement("p"), { className: "muted-copy", textContent: "No se pudo cargar la lista oficial de servidores. Revisa tu conexión; Aureus la vuelve a buscar cada vez que se abre." }));
+      content.push(Object.assign(document.createElement("p"), { className: "muted-copy", textContent: "No se pudo cargar la lista oficial de servidores. Revisa tu conexión; Valiand la vuelve a buscar cada vez que se abre." }));
     } else {
       const list = document.createElement("div");
       list.className = "network-server-list";
@@ -795,7 +779,7 @@ function failLaunch(session: number, stage: string, detail: string) {
 
 async function playNetworkServer(server: NetworkServer) {
   if (networkSyncInProgress || launchRequestInProgress || installInProgress || launchLocked) {
-    showToast("Aureus ya está procesando esta acción.", "error");
+    showToast("Valiand ya está procesando esta acción.", "error");
     return;
   }
   try {
@@ -809,8 +793,8 @@ async function playNetworkServer(server: NetworkServer) {
   }
   const session = lockLaunch();
   networkSyncInProgress = true;
-  localStorage.setItem("aureus.networkServer", server.id);
-  localStorage.setItem("aureus.mode", "network");
+  localStorage.setItem("valiand.networkServer", server.id);
+  localStorage.setItem("valiand.mode", "network");
   switchView("home");
   all<HTMLButtonElement>(".play-action").forEach(button => button.disabled = true);
   showLaunchProgress();
@@ -852,7 +836,7 @@ async function playNetworkServer(server: NetworkServer) {
 async function repairNetworkInstance(button: HTMLButtonElement) {
   const serverId = selectedInstanceId.slice("server-".length);
   if (networkSyncInProgress || launchRequestInProgress || installInProgress) {
-    showToast("Aureus ya está procesando esta acción.", "error");
+    showToast("Valiand ya está procesando esta acción.", "error");
     return;
   }
   networkSyncInProgress = true;
@@ -880,7 +864,7 @@ async function playFromHome() {
 
 async function requestMinecraftLaunch(existingSession?: number) {
   if (launchRequestInProgress || installInProgress || (existingSession === undefined && launchLocked)) {
-    showToast("Aureus ya está procesando esta acción.", "error");
+    showToast("Valiand ya está procesando esta acción.", "error");
     return;
   }
   const session = existingSession ?? lockLaunch();
@@ -918,8 +902,8 @@ async function requestMinecraftLaunch(existingSession?: number) {
     const dialog = el<HTMLDialogElement>("#launch-confirmation");
     el("#confirm-version").textContent = selectedMinecraftVersion;
     el("#confirm-instance").textContent = activeInstance?.name ?? selectedInstanceId;
-    el("#confirm-memory").textContent = `${Math.round((activeInstance?.memoryMb ?? Number(localStorage.getItem("aureus.memory") ?? "5") * 1024) / 1024)} GB`;
-    el("#confirm-profile").textContent = activeInstance?.profile ?? localStorage.getItem("aureus.profile") ?? "Personalizado";
+    el("#confirm-memory").textContent = `${Math.round((activeInstance?.memoryMb ?? Number(localStorage.getItem("valiand.memory") ?? "5") * 1024) / 1024)} GB`;
+    el("#confirm-profile").textContent = activeInstance?.profile ?? localStorage.getItem("valiand.profile") ?? "Personalizado";
     el("#confirm-content").textContent = selectedContentCopy || "Se prepara al iniciar";
     el("#confirm-server-row").hidden = !pendingServer;
     el("#confirm-server").textContent = pendingServer ? `${pendingServer.name} · ${pendingServer.address}` : "—";
@@ -964,7 +948,7 @@ async function playMinecraft() {
   showLaunchProgress();
   all<HTMLButtonElement>(".play-action").forEach(button => button.disabled = true);
   try {
-    const result = await invoke<string>("launch_selected_minecraft", { server, keepOpen: localStorage.getItem("aureus.keepOpen") !== "false" });
+    const result = await invoke<string>("launch_selected_minecraft", { server, keepOpen: localStorage.getItem("valiand.keepOpen") !== "false" });
     if (!launchStillWanted(session)) {
       // Se canceló justo cuando el proceso ya arrancaba: se cierra para
       // respetar la cancelación.
@@ -1161,7 +1145,7 @@ function setMemorySlider(memoryMb: number) {
   const gigabytes = Math.max(2, Math.min(16, Math.round(memoryMb / 1024)));
   el<HTMLInputElement>("#memory").value = String(gigabytes);
   el<HTMLOutputElement>("#memory-value").value = `${gigabytes} GB`;
-  localStorage.setItem("aureus.memory", String(gigabytes));
+  localStorage.setItem("valiand.memory", String(gigabytes));
 }
 
 function javaFeedback(message: string, tone: "neutral" | "error" = "neutral") {
@@ -1264,7 +1248,7 @@ async function refreshServers(ping = true) {
       join.addEventListener("click", () => { pendingServer = server; void requestMinecraftLaunch(); });
       const remove = Object.assign(document.createElement("button"), { className: "secondary danger-action", textContent: "Quitar" });
       remove.addEventListener("click", async () => {
-        if (!window.confirm(`¿Quitar ${server.name} de la lista?`)) return;
+        if (!(await confirmAction(`¿Quitar ${server.name} de la lista?`, "Quitar", true))) return;
         try { await invoke("remove_server", { id: server.id }); await refreshServers(false); }
         catch (error) { showNotice(String(error), "error"); }
       });
@@ -1319,7 +1303,7 @@ async function refreshGameModes() {
       const save = Object.assign(document.createElement("button"), { className: "secondary", textContent: "Guardar actual" });
       save.addEventListener("click", async () => {
         if (await gameIsRunning()) return;
-        if (mode.customized && !window.confirm(`¿Reemplazar lo guardado en ${mode.label} con el HUD y keybinds actuales?`)) return;
+        if (mode.customized && !(await confirmAction(`¿Reemplazar lo guardado en ${mode.label} con el HUD y keybinds actuales?`))) return;
         try { showNotice(await invoke<string>("save_game_mode", { instanceId: selectedInstanceId, mode: mode.id }), "success"); await refreshGameModes(); }
         catch (error) { showNotice(String(error), "error"); }
       });
@@ -1351,46 +1335,6 @@ async function setupDiscordSettings() {
   server.addEventListener("change", save);
 }
 
-async function refreshBenchmarks() {
-  try {
-    const entries = await invoke<BenchmarkEntry[]>("list_benchmarks", { instanceId: selectedInstanceId });
-    const options = () => entries.map(entry => Object.assign(document.createElement("option"), {
-      value: entry.id,
-      textContent: `${entry.label} · ${entry.averageFps} FPS · 1% low ${entry.onePercentLow} · ${new Date(entry.measuredAt).toLocaleString()}`,
-    }));
-    el<HTMLSelectElement>("#benchmark-before").replaceChildren(...options());
-    el<HTMLSelectElement>("#benchmark-after").replaceChildren(...options());
-    if (entries.length >= 2) {
-      el<HTMLSelectElement>("#benchmark-before").value = entries[entries.length - 2].id;
-      el<HTMLSelectElement>("#benchmark-after").value = entries[entries.length - 1].id;
-    }
-    el<HTMLButtonElement>("#compare-benchmark").disabled = entries.length < 2;
-  } catch (error) { console.warn("No se pudieron leer las mediciones", error); }
-}
-
-function signed(value: number, suffix = "") {
-  return `${value >= 0 ? "+" : ""}${value}${suffix}`;
-}
-
-async function compareBenchmarks() {
-  const output = el("#benchmark-comparison");
-  try {
-    const result = await invoke<BenchmarkComparison>("compare_benchmarks", {
-      instanceId: selectedInstanceId,
-      beforeId: el<HTMLSelectElement>("#benchmark-before").value,
-      afterId: el<HTMLSelectElement>("#benchmark-after").value,
-    });
-    const title = Object.assign(document.createElement("strong"), { textContent: result.verdict });
-    const numbers = Object.assign(document.createElement("p"), {
-      textContent: `${signed(result.fpsDelta)} FPS (${signed(result.fpsPercent, " %")}) · 1% low ${signed(result.lowDelta)} (${signed(result.lowPercent, " %")}) · RAM ${signed(result.memoryDelta, " MB")}`,
-    });
-    const changes = document.createElement("ul");
-    changes.append(...(result.changes.length ? result.changes : ["No cambió la RAM, Java, los mods activos, el modo ni el perfil"]).map(text => Object.assign(document.createElement("li"), { textContent: text })));
-    const warnings = document.createElement("ul");
-    warnings.append(...result.warnings.map(text => Object.assign(document.createElement("li"), { textContent: text })));
-    output.replaceChildren(title, numbers, changes, warnings);
-  } catch (error) { output.textContent = String(error); }
-}
 
 async function refreshLogList(preferred?: string) {
   const selector = el<HTMLSelectElement>("#log-file");
@@ -1468,7 +1412,7 @@ async function showBackups() {
       copy.append(title, detail);
       const restore = document.createElement("button"); restore.className = "secondary"; restore.textContent = "Restaurar";
       restore.addEventListener("click", async () => {
-        if (!window.confirm("Aureus respaldará el estado actual y restaurará esta copia. ¿Continuar?")) return;
+        if (!(await confirmAction("Valiand respaldará el estado actual y restaurará esta copia. ¿Continuar?"))) return;
         restore.disabled = true;
         try { showNotice(await invoke<string>("restore_instance_backup", { instanceId: selectedInstanceId, backupPath: backup.path }), "success"); }
         catch (error) { showNotice(`No se pudo restaurar: ${String(error)}`, "error"); }
@@ -1557,7 +1501,6 @@ async function refreshManagedInstances(preferred?: string) {
     : `Se crea al preparar Minecraft ${selectedMinecraftVersion}.`;
   showJavaSettings();
   void refreshGameModes();
-  void refreshBenchmarks();
   void refreshLogList();
   if (activeInstance) {
     el("#instance-name").textContent = activeInstance.name;
@@ -1645,7 +1588,7 @@ function setupRailMenus() {
 // la skin se vuelve a pedir una vez por arranque por si cambió.
 type SkinView = "head" | "body";
 const skinRenderers: Record<SkinView, (png: Blob) => Promise<string>> = { head: renderSkinHead, body: png => renderSkinBody(png) };
-const skinViewKey = (view: SkinView, uuid: string) => `aureus.${view}.${uuid.replace(/-/g, "")}`;
+const skinViewKey = (view: SkinView, uuid: string) => `valiand.${view}.${uuid.replace(/-/g, "")}`;
 const skinTextureRequests = new Map<string, Promise<Blob | null>>();
 const skinViewRequests = new Map<string, Promise<string | null>>();
 const cachedSkinView = (view: SkinView, uuid: string) => localStorage.getItem(skinViewKey(view, uuid));
@@ -1761,13 +1704,13 @@ function clearMinecraftSession() {
   resetSkinModel();
   previewOwner = null;
   paintSkinPreview(null);
-  void loadAsset("local-skin").then(skin => displaySkin(skin, localStorage.getItem("aureus.skinName") ?? "Skin importada")).catch(() => undefined);
+  void loadAsset("local-skin").then(skin => displaySkin(skin, localStorage.getItem("valiand.skinName") ?? "Skin importada")).catch(() => undefined);
   el("#menu-account-name").textContent = "Sin sesión";
   el("#menu-account-sub").textContent = "Cuenta Microsoft";
   el("#menu-logout").hidden = true;
   el("#menu-login-label").textContent = "Iniciar sesión";
   el("#account-name").textContent = "Sin sesión iniciada";
-  setAccountStatus("Conecta la cuenta que compró Minecraft Java. Aureus nunca recibe ni guarda tu contraseña.");
+  setAccountStatus("Conecta la cuenta que compró Minecraft Java. Valiand nunca recibe ni guarda tu contraseña.");
 }
 
 // Deja la cuenta guardada pero sin usar; está en el menú del avatar.
@@ -1834,7 +1777,7 @@ async function refreshAccounts() {
       }
       const remove = document.createElement("button"); remove.className = "secondary danger-action"; remove.textContent = "Quitar";
       remove.addEventListener("click", async () => {
-        if (!window.confirm(`¿Quitar ${account.username} de este equipo? Se borrarán sus credenciales guardadas.`)) return;
+        if (!(await confirmAction(`¿Quitar ${account.username} de este equipo? Se borrarán sus credenciales guardadas.`, "Quitar", true))) return;
         try {
           showNotice(await invoke<string>("remove_minecraft_account", { uuid: account.uuid }), "success");
           if (account.active) clearMinecraftSession();
@@ -1880,7 +1823,7 @@ function updateProfile(profile: string, apply = false) {
     quality: "Más distancia, sombras de entidades, más partículas y texturas suavizadas, para equipos con margen.",
   };
   el("#profile-info").textContent = copy[profile] ?? copy.balanced;
-  localStorage.setItem("aureus.profile", profile);
+  localStorage.setItem("valiand.profile", profile);
   if (!apply) return;
   // Los valores de cada perfil viven en el launcher (profile_settings) y en el
   // mod (OptimizationProfile); aquí solo se manda cuál se eligió.
@@ -1897,12 +1840,30 @@ function updateProfile(profile: string, apply = false) {
   }
 }
 
+// La ventana es un navegador por dentro (WebView2 en Windows, WebKit en macOS).
+// Se bloquean sus atajos que no tienen sentido en un launcher: imprimir,
+// guardar la página, ver el código, buscar y recargar (que perdería el estado).
+// En desarrollo (servidor de Vite en el puerto 1420) se deja recargar.
+const BLOCKED_SHORTCUTS = new Set(["p", "s", "u", "f", "g", "j", "o"]);
+document.addEventListener("keydown", event => {
+  const key = event.key.toLowerCase();
+  const mod = event.ctrlKey || event.metaKey;
+  const reload = key === "f5" || (mod && key === "r");
+  if ((mod && BLOCKED_SHORTCUTS.has(key)) || (reload && location.port !== "1420")) event.preventDefault();
+}, { capture: true });
+// Sin el menú del botón derecho del navegador (Imprimir, Recargar…), salvo en
+// los campos de texto, donde sirve para copiar y pegar.
+document.addEventListener("contextmenu", event => {
+  const target = event.target as HTMLElement | null;
+  if (!target?.closest("input, textarea, [contenteditable='true'], pre")) event.preventDefault();
+});
+
 window.addEventListener("DOMContentLoaded", async () => {
   // Bind essential navigation before any native or storage operation. Optional
   // services may fail, but they must never leave the launcher unresponsive.
   all(".nav-item, .rail-btn[data-view]").forEach(button => button.addEventListener("click", () => switchView(button.dataset.view as ViewName)));
   createIcons({
-    icons: { Activity, AppWindow, ArrowLeft, CloudDownload, Coffee, Copy, Cpu, Crown, Download, FileSearch, FlaskConical, FolderOpen, Gamepad2, Gauge, GitCompare, ImagePlus, Info, Library, ListChecks, Lock, LogIn, LogOut, MemoryStick, Newspaper, Package, PackageSearch, PanelTop, Power, Puzzle, RefreshCw, ScrollText, Server, Settings, Settings2, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Type, UserPlus, UserRound, Wrench, X },
+    icons: { Activity, AppWindow, ArrowLeft, CloudDownload, Coffee, Copy, Cpu, Crown, Download, FileSearch, FlaskConical, FolderOpen, Gamepad2, Gauge, ImagePlus, Info, Library, ListChecks, Lock, LogIn, LogOut, MemoryStick, Newspaper, Package, PackageSearch, PanelTop, Power, Puzzle, RefreshCw, ScrollText, Server, Settings, Settings2, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Type, UserPlus, UserRound, Wrench, X },
     attrs: { width: "20", height: "20", "stroke-width": "1.75", class: "icon" }
   });
   renderBrandIcons();
@@ -1923,7 +1884,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     previewHome: startHomePreview,
   }).catch(error => console.error("owner", error));
   all<HTMLElement>("[data-open-view]").forEach(button => button.addEventListener("click", () => switchView(button.dataset.openView as ViewName)));
-  localStorage.removeItem("aureus.sidebarCollapsed");
+  localStorage.removeItem("valiand.sidebarCollapsed");
 
   el("#open-content").addEventListener("click", async () => { await showInstanceContent(); el("#content-manager").scrollIntoView({ behavior: "smooth", block: "start" }); });
   el("#close-content").addEventListener("click", () => el("#content-manager").hidden = true);
@@ -1949,7 +1910,7 @@ window.addEventListener("DOMContentLoaded", async () => {
         rollback.addEventListener("click", async () => {
           const backups = await invoke<BackupEntry[]>("list_instance_backups", { instanceId: selectedInstanceId });
           if (!backups[0]) return showNotice("No existe un respaldo anterior.", "neutral");
-          if (!window.confirm("Se restaurará el respaldo más reciente y se conservará el estado actual. ¿Continuar?")) return;
+          if (!(await confirmAction("Se restaurará el respaldo más reciente y se conservará el estado actual. ¿Continuar?"))) return;
           showNotice(await invoke<string>("restore_instance_backup", { instanceId: selectedInstanceId, backupPath: backups[0].path }), "success");
         });
         actions.append(safe, rollback); panel.append(actions);
@@ -1975,16 +1936,6 @@ window.addEventListener("DOMContentLoaded", async () => {
   el("#ping-all-servers").addEventListener("click", () => void refreshServers());
   void refreshServers();
   void setupDiscordSettings();
-  el<HTMLFormElement>("#benchmark-form").addEventListener("submit", async event => {
-    event.preventDefault();
-    try {
-      const entry = await invoke<BenchmarkEntry>("record_benchmark", { instanceId: selectedInstanceId, label: el<HTMLInputElement>("#benchmark-label").value });
-      el<HTMLInputElement>("#benchmark-label").value = "";
-      showNotice(`Medición guardada: ${entry.averageFps} FPS, 1% low ${entry.onePercentLow}.`, "success");
-      await refreshBenchmarks();
-    } catch (error) { showNotice(String(error), "error"); }
-  });
-  el("#compare-benchmark").addEventListener("click", compareBenchmarks);
   el("#jvm-args").addEventListener("change", () => void saveJavaSettings());
   void loadJavaPresets();
   el("#refresh-logs").addEventListener("click", () => void refreshLogList(el<HTMLSelectElement>("#log-file").value));
@@ -2036,7 +1987,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     catch (error) { showNotice(`No se pudo exportar el perfil: ${String(error)}`, "error"); }
   });
   el("#import-profile").addEventListener("click", async () => {
-    const profilePath = window.prompt("Ruta del archivo .aureusprofile")?.trim(); if (!profilePath) return;
+    const profilePath = await pickFile("Perfil de Valiand", "valiandprofile"); if (!profilePath) return;
     try { await invoke<ManagedInstance>("import_profile", { instanceId: selectedInstanceId, profilePath }); showNotice("Perfil importado. El estado anterior quedó respaldado.", "success"); await refresh(); }
     catch (error) { showNotice(`No se pudo importar el perfil: ${String(error)}`, "error"); }
   });
@@ -2062,9 +2013,9 @@ window.addEventListener("DOMContentLoaded", async () => {
       selector.disabled = false;
     }
   });
-  el("#duplicate-instance").addEventListener("click", async () => { const name = window.prompt("Nombre de la copia", `Copia de ${selectedInstanceId}`)?.trim(); if (!name) return; const id = `${selectedMinecraftVersion}-${Date.now()}`; try { await invoke("duplicate_managed_instance", { sourceId:selectedInstanceId, newId:id, newName:name }); await refreshManagedInstances(id); selectedInstanceId = id; await invoke("select_managed_instance", { id }); showNotice("Instancia duplicada y seleccionada.", "success"); } catch (error) { showNotice(String(error), "error"); } });
-  el("#import-instance").addEventListener("click", async () => { const archivePath = window.prompt("Ruta del archivo .aureuspack")?.trim(); if (!archivePath) return; const id = `${selectedMinecraftVersion}-import-${Date.now()}`; try { await invoke("import_instance", { archivePath, newId:id, version:selectedMinecraftVersion }); await refreshManagedInstances(id); selectedInstanceId = id; await invoke("select_managed_instance", { id }); showNotice("Paquete importado y aislado correctamente.", "success"); } catch (error) { showNotice(String(error), "error"); } });
-  el("#delete-instance").addEventListener("click", async () => { if (!selectedInstanceId || !window.confirm(`¿Eliminar ${selectedInstanceId} y sus archivos?`)) return; try { await invoke("delete_managed_instance", { id:selectedInstanceId, deleteFiles:true }); await invoke("select_version", { version:selectedMinecraftVersion }); selectedInstanceId = selectedMinecraftVersion; await refreshManagedInstances(); showNotice("Instancia eliminada.", "success"); } catch (error) { showNotice(String(error), "error"); } });
+  el("#duplicate-instance").addEventListener("click", async () => { const name = await askText("Nombre de la copia", `Copia de ${selectedInstanceId}`); if (!name) return; const id = `${selectedMinecraftVersion}-${Date.now()}`; try { await invoke("duplicate_managed_instance", { sourceId:selectedInstanceId, newId:id, newName:name }); await refreshManagedInstances(id); selectedInstanceId = id; await invoke("select_managed_instance", { id }); showNotice("Instancia duplicada y seleccionada.", "success"); } catch (error) { showNotice(String(error), "error"); } });
+  el("#import-instance").addEventListener("click", async () => { const archivePath = await pickFile("Instancia de Valiand", "valiandpack"); if (!archivePath) return; const id = `${selectedMinecraftVersion}-import-${Date.now()}`; try { await invoke("import_instance", { archivePath, newId:id, version:selectedMinecraftVersion }); await refreshManagedInstances(id); selectedInstanceId = id; await invoke("select_managed_instance", { id }); showNotice("Paquete importado y aislado correctamente.", "success"); } catch (error) { showNotice(String(error), "error"); } });
+  el("#delete-instance").addEventListener("click", async () => { if (!selectedInstanceId || !(await confirmAction(`¿Eliminar ${selectedInstanceId} y sus archivos?`, "Eliminar", true))) return; try { await invoke("delete_managed_instance", { id:selectedInstanceId, deleteFiles:true }); await invoke("select_version", { version:selectedMinecraftVersion }); selectedInstanceId = selectedMinecraftVersion; await refreshManagedInstances(); showNotice("Instancia eliminada.", "success"); } catch (error) { showNotice(String(error), "error"); } });
   void refreshAccounts();
   void listen<LaunchProgress>("network-prefetch", event => {
     if (networkPrefetch && prefetchServerId) setInstallNote(prefetchServerId, `Preparando · ${event.payload.percent}%`);
@@ -2145,13 +2096,30 @@ window.addEventListener("DOMContentLoaded", async () => {
   el("#kill-game").addEventListener("click", killMinecraft);
   await Promise.allSettled([refreshRuntime(), loadSelectedVersion().then(() => refreshManagedInstances())]);
   const showSnapshots = el<HTMLInputElement>("#show-snapshots");
-  showSnapshots.checked = localStorage.getItem("aureus.showSnapshots") === "true";
+  showSnapshots.checked = localStorage.getItem("valiand.showSnapshots") === "true";
   showSnapshots.addEventListener("change", () => {
-    localStorage.setItem("aureus.showSnapshots", String(showSnapshots.checked));
+    localStorage.setItem("valiand.showSnapshots", String(showSnapshots.checked));
     renderVersionOptions();
   });
   void loadVersionCatalog();
   window.setInterval(refreshRuntime, 1000);
+  el("#notice-close").addEventListener("click", hideNotice);
+  el("#clear-diagnostics").addEventListener("click", () => {
+    const output = el<HTMLPreElement>("#diagnostics-output");
+    output.textContent = "";
+    output.hidden = true;
+    el<HTMLButtonElement>("#export-diagnostics").disabled = true;
+    el<HTMLButtonElement>("#clear-diagnostics").disabled = true;
+  });
+  el("#export-diagnostics").addEventListener("click", async () => {
+    const text = el<HTMLPreElement>("#diagnostics-output").textContent ?? "";
+    if (!text) return;
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+    const path = await saveFile("Texto", "txt", `diagnostico-valiand-${stamp}.txt`);
+    if (!path) return;
+    try { await invoke("write_text_export", { path, contents: text }); showNotice(`Diagnóstico guardado en ${path}`, "success"); }
+    catch (error) { showNotice(`No se pudo guardar el diagnóstico: ${String(error)}`, "error"); }
+  });
   el("#run-diagnostics").addEventListener("click", async () => {
     showNotice("Recopilando diagnóstico local…");
     try {
@@ -2160,11 +2128,13 @@ window.addEventListener("DOMContentLoaded", async () => {
       output.textContent = [
         `${report.operatingSystem} · ${report.architecture}`,
         report.javaVersion,
-        `Fabric: ${report.fabricInstalled ? "OK" : "FALTA"} · API: ${report.fabricApiInstalled ? "OK" : "FALTA"} · Aureus: ${report.aureusInstalled ? "OK" : "FALTA"}`,
+        `Fabric: ${report.fabricInstalled ? "OK" : "FALTA"} · API: ${report.fabricApiInstalled ? "OK" : "FALTA"} · Valiand: ${report.valiandInstalled ? "OK" : "FALTA"}`,
         `Directorio: ${report.minecraftDirectory}`,
         "", "Último registro:", report.latestLogTail,
       ].join("\n");
       output.hidden = false;
+      el<HTMLButtonElement>("#export-diagnostics").disabled = false;
+      el<HTMLButtonElement>("#clear-diagnostics").disabled = false;
       showNotice("Diagnóstico completado.", "success");
     } catch (error) {
       showNotice(`Falló el diagnóstico: ${String(error)}`, "error");
@@ -2179,7 +2149,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     displayBackground(await loadAsset("home-background"));
     void refreshNetwork();
     const savedSkin = await loadAsset("local-skin");
-    if (savedSkin) displaySkin(savedSkin, localStorage.getItem("aureus.skinName") ?? "Skin importada");
+    if (savedSkin) displaySkin(savedSkin, localStorage.getItem("valiand.skinName") ?? "Skin importada");
   } catch (error) {
     console.warn("No se pudieron restaurar los recursos visuales locales", error);
   }
@@ -2247,7 +2217,7 @@ window.addEventListener("DOMContentLoaded", async () => {
       const png = Array.from(new Uint8Array(await file.arrayBuffer()));
       const message = await invoke<string>("upload_minecraft_skin", { png, slim });
       await saveAsset("local-skin", file);
-      localStorage.setItem("aureus.skinName", file.name);
+      localStorage.setItem("valiand.skinName", file.name);
       el("#skin-name").textContent = file.name;
       // Mojang tarda en publicar la skin nueva, así que cabeza y cuerpo se arman con el archivo subido.
       const session = minecraftSession;
@@ -2271,24 +2241,24 @@ window.addEventListener("DOMContentLoaded", async () => {
 
   const profile = el<HTMLSelectElement>("#profile");
   const requestedPreset = "5gb-12-8-v1";
-  if (localStorage.getItem("aureus.requestedPreset") !== requestedPreset) {
-    localStorage.setItem("aureus.profile", "custom");
-    localStorage.setItem("aureus.memory", "5");
-    localStorage.setItem("aureus.requestedPreset", requestedPreset);
+  if (localStorage.getItem("valiand.requestedPreset") !== requestedPreset) {
+    localStorage.setItem("valiand.profile", "custom");
+    localStorage.setItem("valiand.memory", "5");
+    localStorage.setItem("valiand.requestedPreset", requestedPreset);
   }
-  const storedProfile = localStorage.getItem("aureus.profile");
+  const storedProfile = localStorage.getItem("valiand.profile");
   profile.value = storedProfile ?? "custom";
   updateProfile(profile.value);
   profile.addEventListener("change", event => updateProfile((event.target as HTMLSelectElement).value, true));
 
   const memory = el<HTMLInputElement>("#memory");
-  const storedMemory = localStorage.getItem("aureus.memory");
+  const storedMemory = localStorage.getItem("valiand.memory");
   memory.value = storedMemory ?? "5";
   el<HTMLOutputElement>("#memory-value").value = `${memory.value} GB`;
   memory.addEventListener("input", event => {
     const value = (event.target as HTMLInputElement).value;
     el<HTMLOutputElement>("#memory-value").value = `${value} GB`;
-    localStorage.setItem("aureus.memory", value);
+    localStorage.setItem("valiand.memory", value);
     if (activeInstance) {
       activeInstance.memoryMb = Number(value) * 1024;
       void invoke("upsert_managed_instance", { instance: activeInstance }).catch(error =>
@@ -2307,9 +2277,9 @@ window.addEventListener("DOMContentLoaded", async () => {
       apply?.(input.checked);
     });
   };
-  bindPreference("#keep-open", "aureus.keepOpen", true);
-  bindPreference("#large-text", "aureus.largeText", false, on => document.documentElement.classList.toggle("large-text", on));
-  bindPreference("#reduce-motion", "aureus.reduceMotion", false, on => {
+  bindPreference("#keep-open", "valiand.keepOpen", true);
+  bindPreference("#large-text", "valiand.largeText", false, on => document.documentElement.classList.toggle("large-text", on));
+  bindPreference("#reduce-motion", "valiand.reduceMotion", false, on => {
     document.documentElement.classList.toggle("reduce-motion", on);
     syncBackgroundPlayback();
   });
@@ -2317,39 +2287,38 @@ window.addEventListener("DOMContentLoaded", async () => {
   // La etiqueta de versión toma la del launcher instalado, no un texto fijo.
   void getVersion().then(version => {
     el("#launcher-version").textContent = `v${version}`;
-    el("#launcher-about-version").textContent = `Launcher ${version}`;
+    el("#launcher-about-version").textContent = `Valiand Client ${version}`;
   }).catch(() => undefined);
 
   const updateCheck = el<HTMLInputElement>("#update-check");
-  updateCheck.checked = localStorage.getItem("aureus.updateCheck") !== "false";
-  updateCheck.addEventListener("change", () => localStorage.setItem("aureus.updateCheck", String(updateCheck.checked)));
+  updateCheck.checked = localStorage.getItem("valiand.updateCheck") !== "false";
+  updateCheck.addEventListener("change", () => localStorage.setItem("valiand.updateCheck", String(updateCheck.checked)));
   el("#check-update-now").addEventListener("click", () => {
-    if (valiandDownloadUrl) openValiandDownload();
-    else if (pendingUpdate) void installPendingUpdate();
-    else void checkForAureusUpdate(true);
+    if (pendingUpdate) void installPendingUpdate();
+    else void checkForValiandUpdate(true);
   });
-  el("#global-update").addEventListener("click", () => { if (valiandDownloadUrl) openValiandDownload(); else if (pendingUpdate) void installPendingUpdate(); });
+  el("#global-update").addEventListener("click", () => { if (pendingUpdate) void installPendingUpdate(); });
 
   const openLink = (url: string) => openUrl(url).catch(error => showNotice(`No se pudo abrir el enlace: ${String(error)}`, "error"));
   const discord = el<HTMLButtonElement>("#open-discord");
   discord.hidden = !isDiscordInvite(DISCORD_INVITE_URL);
   discord.addEventListener("click", () => void openLink(DISCORD_INVITE_URL));
   el("#open-github").addEventListener("click", () => void openLink(GITHUB_REPOSITORY_URL));
-  if (updateCheck.checked) void checkForAureusUpdate();
+  if (updateCheck.checked) void checkForValiandUpdate();
 
-  localStorage.removeItem("aureus.compact");
+  localStorage.removeItem("valiand.compact");
 
   const prefetchToggle = el<HTMLInputElement>("#network-prefetch");
-  prefetchToggle.checked = localStorage.getItem("aureus.networkPrefetch") !== "false";
-  prefetchToggle.addEventListener("change", () => localStorage.setItem("aureus.networkPrefetch", String(prefetchToggle.checked)));
+  prefetchToggle.checked = localStorage.getItem("valiand.networkPrefetch") !== "false";
+  prefetchToggle.addEventListener("change", () => localStorage.setItem("valiand.networkPrefetch", String(prefetchToggle.checked)));
   const advancedToggle = el<HTMLInputElement>("#advanced-tools");
-  advancedToggle.checked = localStorage.getItem("aureus.advancedTools") === "true";
+  advancedToggle.checked = localStorage.getItem("valiand.advancedTools") === "true";
   advancedToggle.addEventListener("change", () => {
-    localStorage.setItem("aureus.advancedTools", String(advancedToggle.checked));
+    localStorage.setItem("valiand.advancedTools", String(advancedToggle.checked));
     applyNetworkMode();
   });
 
-  const savedView = (localStorage.getItem("aureus.view") as ViewName | null) ?? "home";
+  const savedView = (localStorage.getItem("valiand.view") as ViewName | null) ?? "home";
   switchView(pageCopy[savedView] ? savedView : "home");
   await refresh();
 });

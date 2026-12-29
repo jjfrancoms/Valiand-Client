@@ -1,4 +1,4 @@
-package dev.aureus.client.compat;
+package dev.valiand.client.compat;
 
 import net.fabricmc.loader.api.FabricLoader;
 

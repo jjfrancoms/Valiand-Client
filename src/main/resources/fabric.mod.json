@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "id": "aureus_client",
+  "id": "valiand_client",
   "version": "${version}",
-  "name": "Aureus Client",
+  "name": "Valiand Client",
   "description": "Cliente ligero de rendimiento y herramientas PvP de juego limpio.",
-  "authors": ["Aureus Team"],
+  "authors": ["Valiand Team"],
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
-    "client": ["dev.aureus.client.AureusClient"]
+    "client": ["dev.valiand.client.ValiandClient"]
   },
   "mixins": [
     {
-      "config": "aureus-client.mixins.json",
+      "config": "valiand-client.mixins.json",
       "environment": "client"
     }
   ],

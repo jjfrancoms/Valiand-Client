@@ -3,6 +3,7 @@
 // nunca se maneja la clave privada.
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { confirmAction } from "./dialogs";
 
 type OwnerStatus = { connected: boolean; login: string | null; repository: string | null; error: string | null };
 type OwnerFile = { path: string; size: number };
@@ -654,7 +655,7 @@ function renderEditor() {
   const loaderSelect = h("select", {}, h("option", { value: config.loader.version, text: config.loader.version })) as HTMLSelectElement;
   const loaderHint = h("small", {});
   const drawMcHint = () => {
-    mcHint.textContent = config.includeAureusMod !== false && config.minecraft !== "1.21.11" ? "El mod de Aureus es para 1.21.11; en esta versión no se instalará." : "";
+    mcHint.textContent = config.includeAureusMod !== false && config.minecraft !== "1.21.11" ? "El mod de Valiand es para 1.21.11; en esta versión no se instalará." : "";
   };
   const fillLoaders = async (pickRecommended: boolean, forceRecommended = false) => {
     loaderSelect.disabled = true;
@@ -679,7 +680,7 @@ function renderEditor() {
       gameVersions ??= (await invoke<GameVersion[]>("version_catalog")).filter(item => item.versionType === "release");
       const ids = gameVersions.map(item => item.id);
       if (!ids.includes(config.minecraft)) ids.unshift(config.minecraft);
-      mcSelect.replaceChildren(...ids.map(version => h("option", { value: version, text: version === "1.21.11" ? `${version} · la del mod de Aureus` : version })));
+      mcSelect.replaceChildren(...ids.map(version => h("option", { value: version, text: version === "1.21.11" ? `${version} · la del mod de Valiand` : version })));
       mcSelect.value = config.minecraft;
     } catch { /* se queda la versión actual como única opción */ }
   };
@@ -786,7 +787,7 @@ function renderEditor() {
   const mods = group(modsHeading, null,
     h("div", { class: "setting-row" }, search, button("Buscar", "secondary", () => void doSearch())),
     results, modList,
-    switchRow("Incluir el mod de Aureus", config.includeAureusMod !== false, value => { config.includeAureusMod = value; drawMcHint(); }),
+    switchRow("Incluir el mod de Valiand", config.includeAureusMod !== false, value => { config.includeAureusMod = value; drawMcHint(); }),
     switchRow("Bloquear mods del jugador", config.exclusiveMods !== false, value => { config.exclusiveMods = value; }));
 
   const target = h("select", { class: "setting-input setting-input-grow", title: "Dónde se instalan los archivos que subas" }, ...FILE_GROUPS.map(group => h("optgroup", { label: group.label },
@@ -883,8 +884,8 @@ function renderEditor() {
     newsEditor(config.news, renderEditor));
 
   const danger = group("Zona de peligro", null, row("Eliminar servidor",
-    button("Eliminar", "danger", () => {
-      if (!window.confirm(`¿Quitar ${config.name || "este servidor"} de tu red? Se aplica al publicar.`)) return;
+    button("Eliminar", "danger", async () => {
+      if (!(await confirmAction(`¿Quitar ${config.name || "este servidor"} de tu red? Se aplica al publicar.`, "Quitar", true))) return;
       if (original?.servers.some(item => item.id === id)) deleted.add(id);
       for (const path of [...uploads.keys()]) if (path.startsWith(`servers/${id}/`)) uploads.delete(path);
       for (const path of [...removed]) if (path.startsWith(`servers/${id}/`)) removed.delete(path);

@@ -40,5 +40,5 @@ code-signing request requires explicit approval by the approver.
 The launcher verifies a published cryptographic hash for every file it
 downloads (Minecraft, Java and managed mods) and refuses files whose source
 publishes no hash. Build-time assets are pinned by SHA-256. The launcher keeps
-a local manifest of Aureus-managed content and does not silently delete files
+a local manifest of Valiand-managed content and does not silently delete files
 installed manually by the user.

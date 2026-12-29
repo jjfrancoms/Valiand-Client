@@ -1,6 +1,6 @@
-# Aureus Client
+# Valiand Client
 
-Aureus es un mod cliente de código abierto para Minecraft Java 1.21.11 y un launcher de escritorio para Windows, macOS y Linux. La versión actual es la **0.4.2** (19 de diciembre de 2026). Su objetivo es ofrecer rendimiento medible y utilidades PvP de juego limpio sin automatizar el combate ni evadir sistemas anticheat.
+Valiand es un mod cliente de código abierto para Minecraft Java 1.21.11 y un launcher de escritorio para Windows, macOS y Linux. La versión actual es la **0.4.2** (19 de diciembre de 2026). Su objetivo es ofrecer rendimiento medible y utilidades PvP de juego limpio sin automatizar el combate ni evadir sistemas anticheat.
 
 ## Funciones actuales
 
@@ -27,17 +27,17 @@ Aureus es un mod cliente de código abierto para Minecraft Java 1.21.11 y un lau
 
 ## Inicio de sesión
 
-Desde la 0.4.1 Aureus usa el Client ID `c7d2ee0d-7dda-4de0-8e45-198e287ddc8b` (app de Azure solo para cuentas personales de Microsoft, redirección `http://localhost`). Mojang ya aprobó ese Client ID para Minecraft Java Game Services, así que el inicio de sesión con Microsoft y Xbox funciona y PLAY abre el juego con una cuenta verificada.
+Desde la 0.4.1 Valiand usa el Client ID `c7d2ee0d-7dda-4de0-8e45-198e287ddc8b` (app de Azure solo para cuentas personales de Microsoft, redirección `http://localhost`). Mojang ya aprobó ese Client ID para Minecraft Java Game Services, así que el inicio de sesión con Microsoft y Xbox funciona y PLAY abre el juego con una cuenta verificada.
 
 El inicio de sesión usa el flujo oficial de Microsoft con Authorization Code + PKCE y callback local. No se incluyen secretos en este repositorio y la cuenta conectada necesita una licencia válida de Minecraft Java.
 
 ## Integridad de descargas
 
-Toda descarga que hace el launcher se verifica antes de escribirse en disco: SHA-1 para los archivos oficiales de Minecraft, SHA-512 (o SHA-1 si es el único publicado) para los mods de Modrinth y SHA-256 para el runtime de Java. Si el origen no publica un hash, Aureus no instala el archivo. Los archivos de la red de servidores se verifican por SHA-512 y su lista está firmada con Ed25519; la clave pública va dentro del launcher (`launcher/src-tauri/network.config.json`). Los recursos integrados en la compilación, como Fabric Installer, están fijados por SHA-256 en `launcher/scripts/prepare-embedded-assets.mjs`.
+Toda descarga que hace el launcher se verifica antes de escribirse en disco: SHA-1 para los archivos oficiales de Minecraft, SHA-512 (o SHA-1 si es el único publicado) para los mods de Modrinth y SHA-256 para el runtime de Java. Si el origen no publica un hash, Valiand no instala el archivo. Los archivos de la red de servidores se verifican por SHA-512 y su lista está firmada con Ed25519; la clave pública va dentro del launcher (`launcher/src-tauri/network.config.json`). Los recursos integrados en la compilación, como Fabric Installer, están fijados por SHA-256 en `launcher/scripts/prepare-embedded-assets.mjs`.
 
 ## Instalación
 
-Descarga el instalador de tu sistema desde [GitHub Releases](https://github.com/jjfrancoms/aureus-client/releases). Los instaladores todavía no tienen firma de código del sistema operativo, por eso Windows y macOS muestran un aviso la primera vez. Descarga Aureus solo desde esa página.
+Descarga el instalador de tu sistema desde [GitHub Releases](https://github.com/jjfrancoms/aureus-client/releases). Los instaladores todavía no tienen firma de código del sistema operativo, por eso Windows y macOS muestran un aviso la primera vez. Descarga Valiand solo desde esa página.
 
 ### Windows 10 y 11
 
@@ -48,14 +48,14 @@ Descarga el instalador de tu sistema desde [GitHub Releases](https://github.com/
 ### macOS (Intel y Apple Silicon)
 
 1. Descarga el archivo `.dmg`. Es un paquete universal: funciona en Mac con Intel y con Apple Silicon (M1 o posterior).
-2. Abre el `.dmg` y arrastra **Aureus Launcher** a **Aplicaciones**.
-3. La primera vez, macOS dice que no puede verificar al desarrollador. Haz clic derecho (o Control + clic) sobre la app en Aplicaciones y elige **Abrir**, y luego **Abrir** otra vez. En macOS 15 o posterior, si no aparece esa opción, ve a **Ajustes del Sistema → Privacidad y seguridad** y pulsa **Abrir igualmente** junto al aviso de Aureus.
+2. Abre el `.dmg` y arrastra **Valiand Client** a **Aplicaciones**.
+3. La primera vez, macOS dice que no puede verificar al desarrollador. Haz clic derecho (o Control + clic) sobre la app en Aplicaciones y elige **Abrir**, y luego **Abrir** otra vez. En macOS 15 o posterior, si no aparece esa opción, ve a **Ajustes del Sistema → Privacidad y seguridad** y pulsa **Abrir igualmente** junto al aviso de Valiand.
 
 ### Linux (x86_64)
 
-- **AppImage** (cualquier distribución): descárgalo, dale permiso de ejecución con `chmod +x Aureus*.AppImage` y ábrelo. Es el formato recomendado porque recibe las actualizaciones automáticas.
-- **Debian, Ubuntu y derivadas**: `sudo apt install ./Aureus*.deb`.
-- **Fedora y derivadas**: `sudo dnf install ./Aureus*.rpm`; en openSUSE, `sudo zypper install ./Aureus*.rpm`.
+- **AppImage** (cualquier distribución): descárgalo, dale permiso de ejecución con `chmod +x Valiand*.AppImage` y ábrelo. Es el formato recomendado porque recibe las actualizaciones automáticas.
+- **Debian, Ubuntu y derivadas**: `sudo apt install ./Valiand*.deb`.
+- **Fedora y derivadas**: `sudo dnf install ./Valiand*.rpm`; en openSUSE, `sudo zypper install ./Valiand*.rpm`.
 
 Linux no pide firma de código. El launcher necesita WebKitGTK 4.1, que ya viene en las distribuciones de escritorio recientes; el `.deb` y el `.rpm` lo instalan como dependencia. Para guardar la sesión de Microsoft se usa el llavero del sistema (Secret Service, por ejemplo GNOME Keyring o KWallet).
 
@@ -63,7 +63,7 @@ Desde la 0.4.1 el launcher se actualiza solo cuando se publica una versión nuev
 
 ## Juego limpio
 
-Aureus no incluye autoclicker, aim assist, reach, velocity, triggerbot, automatización de inventario, modificación maliciosa de paquetes ni evasión de anticheat. Cada usuario debe respetar las reglas del servidor en el que juegue.
+Valiand no incluye autoclicker, aim assist, reach, velocity, triggerbot, automatización de inventario, modificación maliciosa de paquetes ni evasión de anticheat. Cada usuario debe respetar las reglas del servidor en el que juegue.
 
 ## Compilar el mod
 
@@ -148,7 +148,7 @@ Cada versión se construye desde una etiqueta pública `v*` mediante [`.github/w
 
 ## Privacidad
 
-Consulta [PRIVACY.md](PRIVACY.md). Aureus está en desarrollo y no es un producto oficial de Minecraft, Mojang ni Microsoft.
+Consulta [PRIVACY.md](PRIVACY.md). Valiand está en desarrollo y no es un producto oficial de Minecraft, Mojang ni Microsoft.
 
 ## Licencia
 

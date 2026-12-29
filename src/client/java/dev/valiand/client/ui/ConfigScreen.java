@@ -1,8 +1,8 @@
-package dev.aureus.client.ui;
+package dev.valiand.client.ui;
 
-import dev.aureus.client.config.ClientConfig;
-import dev.aureus.client.optimization.OptimizationProfile;
-import dev.aureus.client.optimization.VanillaOptimizer;
+import dev.valiand.client.config.ClientConfig;
+import dev.valiand.client.optimization.OptimizationProfile;
+import dev.valiand.client.optimization.VanillaOptimizer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -36,7 +36,7 @@ public final class ConfigScreen extends Screen {
     private String moduleSearch = "";
 
     public ConfigScreen(Screen parent) {
-        super(Component.literal("Aureus Client"));
+        super(Component.literal("Valiand Client"));
         this.parent = parent;
     }
 
@@ -247,7 +247,7 @@ public final class ConfigScreen extends Screen {
         int sidebar = sidebarWidth();
         graphics.fill(0, 0, sidebar, height, 0xF0181B18);
         graphics.fill(sidebar - 1, 0, sidebar, height, 0xFF343934);
-        graphics.drawString(font, config().menuCollapsed ? "A" : "AUREUS", 12, 17, ACCENT, true);
+        graphics.drawString(font, config().menuCollapsed ? "A" : "VALIAND", 12, 17, ACCENT, true);
         graphics.drawString(font, pageTitle(), contentLeft, 18, TEXT, true);
         graphics.drawString(font, pageDescription(), contentLeft, 36, MUTED, false);
         if (page == Page.HOME) renderHomeSummary(graphics);
@@ -257,7 +257,7 @@ public final class ConfigScreen extends Screen {
     private void renderHomeSummary(GuiGraphics graphics) {
         int y = 130;
         graphics.drawString(font, "ESTADO DEL CLIENTE", contentLeft, y, MUTED, false);
-        graphics.drawString(font, "Aureus activo", contentLeft, y + 18, ACCENT, true);
+        graphics.drawString(font, "Valiand activo", contentLeft, y + 18, ACCENT, true);
         graphics.drawString(font, "Perfil  " + OptimizationProfile.labelOf(config().profile), contentLeft, y + 34, TEXT, false);
         graphics.drawString(font, "Renderizado  " + config().renderDistance + " chunks", contentLeft, y + 48, TEXT, false);
         graphics.drawString(font, "Objetivo  " + config().targetFps + " FPS", contentLeft, y + 62, TEXT, false);
@@ -268,7 +268,7 @@ public final class ConfigScreen extends Screen {
         return switch (page) { case HOME -> "Inicio"; case HUD -> "HUD y PvP"; case PERFORMANCE -> "Rendimiento"; case APPEARANCE -> "Apariencia"; case SETTINGS -> "Ajustes"; };
     }
     private String pageDescription() {
-        return switch (page) { case HOME -> "Panel principal de Aureus Client"; case HUD -> "Elementos visibles durante la partida"; case PERFORMANCE -> "Cambios aplicados inmediatamente"; case APPEARANCE -> "Organiza la información en pantalla"; case SETTINGS -> "Comportamiento general del cliente"; };
+        return switch (page) { case HOME -> "Panel principal de Valiand Client"; case HUD -> "Elementos visibles durante la partida"; case PERFORMANCE -> "Cambios aplicados inmediatamente"; case APPEARANCE -> "Organiza la información en pantalla"; case SETTINGS -> "Comportamiento general del cliente"; };
     }
 
     @Override

@@ -1,6 +1,6 @@
 //! Perfiles por modo de juego (Bedwars, UHC, práctica).
 //!
-//! Cada modo guarda su propio HUD (campos de `config/aureus-client.json`) y
+//! Cada modo guarda su propio HUD (campos de `config/valiand-client.json`) y
 //! sus keybinds (líneas `key_*` de `options.txt`). Aplicar un modo solo
 //! reemplaza esas partes y conserva el resto de la configuración.
 
@@ -125,11 +125,11 @@ fn built_in(id: &str) -> Result<&'static BuiltInMode, String> {
 }
 
 fn modes_dir(instance_id: &str) -> Result<PathBuf, String> {
-    Ok(instance_root(instance_id)?.join("aureus-modes"))
+    Ok(instance_root(instance_id)?.join("valiand-modes"))
 }
 
 fn config_path(instance_id: &str) -> Result<PathBuf, String> {
-    Ok(instance_root(instance_id)?.join("config").join("aureus-client.json"))
+    Ok(instance_root(instance_id)?.join("config").join("valiand-client.json"))
 }
 
 fn read_saved(instance_id: &str, id: &str) -> Option<SavedMode> {

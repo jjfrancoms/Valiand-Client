@@ -1,6 +1,6 @@
-package dev.aureus.client.optimization;
+package dev.valiand.client.optimization;
 
-import dev.aureus.client.config.ClientConfig;
+import dev.valiand.client.config.ClientConfig;
 
 /**
  * Perfiles de rendimiento. Deben coincidir con los del launcher

@@ -120,7 +120,7 @@ pub fn activity_payload(info: &PresenceInfo, show_server: bool, pid: u32) -> ser
     let state = match (&info.server, show_server) {
         (Some(server), true) => format!("En {server}"),
         (Some(_), false) => "En un servidor".to_string(),
-        (None, _) => "Jugando con Aureus".to_string(),
+        (None, _) => "Jugando con Valiand".to_string(),
     };
     json!({
         "cmd": "SET_ACTIVITY",
@@ -133,7 +133,7 @@ pub fn activity_payload(info: &PresenceInfo, show_server: bool, pid: u32) -> ser
                 "instance": false
             }
         },
-        "nonce": format!("aureus-{}-{}", pid, info.started_at)
+        "nonce": format!("valiand-{}-{}", pid, info.started_at)
     })
 }
 
@@ -276,7 +276,7 @@ mod tests {
     #[test]
     fn announce_speaks_the_ipc_protocol() {
         use std::os::unix::net::{UnixListener, UnixStream};
-        let path = std::env::temp_dir().join(format!("aureus-discord-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("valiand-discord-{}", std::process::id()));
         let _ = fs::remove_file(&path);
         let listener = UnixListener::bind(&path).unwrap();
         let fake = std::thread::spawn(move || {

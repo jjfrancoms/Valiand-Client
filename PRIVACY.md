@@ -1,8 +1,8 @@
-# Política de privacidad de Aureus
+# Política de privacidad de Valiand
 
 Última actualización: 11 de diciembre de 2026.
 
-Aureus procesa localmente la configuración del mod, métricas de rendimiento y preferencias del launcher. No vende datos, la telemetría está ausente/desactivada por defecto y no envía contraseñas a servidores propios.
+Valiand procesa localmente la configuración del mod, métricas de rendimiento y preferencias del launcher. No vende datos, la telemetría está ausente/desactivada por defecto y no envía contraseñas a servidores propios.
 
 El inicio de sesión abre el navegador del sistema y utiliza Microsoft OAuth Authorization Code con PKCE. El código vuelve a un puerto temporal en `localhost`. Los tokens se guardan exclusivamente en el almacén seguro del sistema (Keychain de macOS, Credential Manager de Windows o Secret Service de Linux), nunca en archivos de configuración ni registros. El usuario puede cerrar la sesión desde el launcher.
 
@@ -14,9 +14,9 @@ Este proyecto está en desarrollo. No introduzcas credenciales en ninguna ventan
 
 ## Datos, conservación y eliminación
 
-Aureus no opera servidores propios para cuentas, analítica o telemetría. La configuración, las instancias, los registros de diagnóstico y las métricas de rendimiento permanecen en el equipo del usuario. Los datos locales se conservan hasta que el usuario cierre sesión, elimine una instancia o desinstale la aplicación y borre sus datos. Las credenciales guardadas pueden eliminarse desde la sección de cuenta del launcher o desde el almacén seguro del sistema operativo.
+Valiand no opera servidores propios para cuentas, analítica o telemetría. La configuración, las instancias, los registros de diagnóstico y las métricas de rendimiento permanecen en el equipo del usuario. Los datos locales se conservan hasta que el usuario cierre sesión, elimine una instancia o desinstale la aplicación y borre sus datos. Las credenciales guardadas pueden eliminarse desde la sección de cuenta del launcher o desde el almacén seguro del sistema operativo.
 
-Los archivos de diagnóstico solo se comparten si el usuario decide copiarlos o enviarlos. Aureus no los carga automáticamente. Al mostrar o copiar un registro desde el launcher se ocultan los tokens de sesión y la ruta de la carpeta personal.
+Los archivos de diagnóstico solo se comparten si el usuario decide copiarlos o enviarlos. Valiand no los carga automáticamente. Al mostrar o copiar un registro desde el launcher se ocultan los tokens de sesión y la ruta de la carpeta personal.
 
 Discord Rich Presence está desactivado por defecto. Si el usuario lo activa, el launcher envía a la aplicación de Discord abierta en el mismo equipo la versión de Minecraft, el modo de juego y la hora de inicio; la dirección del servidor solo se envía si el usuario activa esa opción aparte. Discord muestra esa actividad según su propia política de privacidad.
 
@@ -26,11 +26,11 @@ Para preguntas de privacidad o solicitudes relacionadas con este proyecto, abre 
 
 ---
 
-# Aureus Privacy Policy (English)
+# Valiand Privacy Policy (English)
 
 Last updated: December 11, 2026.
 
-Aureus processes mod settings, performance metrics, launcher preferences and diagnostic logs locally. It does not sell personal data and does not operate proprietary analytics or telemetry services.
+Valiand processes mod settings, performance metrics, launcher preferences and diagnostic logs locally. It does not sell personal data and does not operate proprietary analytics or telemetry services.
 
 Microsoft sign-in uses OAuth Authorization Code with PKCE and a temporary localhost callback. Authentication tokens are stored only in the operating system's secure credential store (macOS Keychain, Windows Credential Manager or Linux Secret Service). They are not written to configuration files or logs. Users can remove stored credentials by signing out.
 

@@ -1,4 +1,4 @@
-use aureus_launcher_lib::version_manager;
+use valiand_launcher_lib::version_manager;
 use std::{
     env, fs,
     process::{Command, Stdio},
@@ -9,7 +9,7 @@ use std::{
 fn main() {
     let version = env::args().nth(1).unwrap_or_else(|| "1.8.9".into());
     let minecraft = dirs::data_dir().unwrap().join("minecraft");
-    let config = dirs::config_dir().unwrap().join("Aureus Launcher");
+    let config = dirs::config_dir().unwrap().join("Valiand Client");
     let version_json = minecraft
         .join("versions")
         .join(&version)
@@ -60,7 +60,7 @@ fn main() {
         .game_args
         .into_iter()
         .map(|arg| {
-            arg.replace("${auth_player_name}", "AureusSmoke")
+            arg.replace("${auth_player_name}", "ValiandSmoke")
                 .replace("${version_name}", &version)
                 .replace("${game_directory}", game.to_string_lossy().as_ref())
                 .replace("${assets_root}", assets.to_string_lossy().as_ref())

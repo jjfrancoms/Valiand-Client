@@ -1021,7 +1021,7 @@ body.sidebar-collapsed .nav-item { justify-content: center; font-size: 12px; pad
 .content-search input { width:100%; border:1px solid var(--border); border-radius:9px; padding:0 12px; background:var(--surface-2); color:var(--text); }
 @media (max-width:760px) { .launcher-tools { align-items:flex-start; flex-direction:column; } }
 
-/* Aureus Glass — monochrome, restrained and shared by Windows/macOS */
+/* Valiand Glass — monochrome, restrained and shared by Windows/macOS */
 
 body {
   background:
@@ -1219,13 +1219,6 @@ body.sidebar-collapsed .quick-accounts { display:none; }
 .server-entry[data-online="true"] .server-state { color:var(--success-soft); }
 .server-entry[data-online="false"] .server-state { color:var(--danger-soft); }
 @media (max-width: 760px) { .server-form-row { grid-template-columns:1fr; } }
-
-/* Benchmark antes/después */
-.benchmark-pickers { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:12px; align-items:end; margin-top:14px; }
-.benchmark-result { margin-top:14px; }
-.benchmark-result strong { display:block; font-size:15px; color:var(--gray-18); margin-bottom:6px; }
-.benchmark-result ul { margin:6px 0 0; padding-left:18px; }
-@media (max-width: 760px) { .benchmark-pickers { grid-template-columns:1fr; } }
 
 /* Red de servidores del owner */
 .network-panel { margin-top: 18px; border-color: color-mix(in srgb, var(--network-accent, var(--border)) 45%, var(--border)); }
@@ -1750,7 +1743,7 @@ input[role="switch"]:disabled { opacity: .45; cursor: default; }
 .experimental-mods label { display: flex; align-items: center; gap: 6px; color: var(--ui-text-2); font-size: 12.5px; }
 .feature-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .log-output, .diagnostics-output { margin: 0; }
-.card .benchmark-pickers, .card .server-form-row { margin: 0; }
+.card .server-form-row { margin: 0; }
 @media (max-width: 760px) {
   .card-head { flex-wrap: wrap; }
   .card-action { width: 100%; padding-left: 34px; }
@@ -2001,3 +1994,8 @@ label.setting-row { cursor: pointer; }
 .owner-ping[data-state="bad"] { color: var(--danger); }
 .setting-main small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.45; color: var(--ui-text-2); }
 .setting-main small:empty { display: none; }
+
+/* Aviso superior: × para cerrarlo. */
+#notice[hidden] { display: none; }
+.notice-close { flex: none; margin-left: 8px; padding: 0 6px; border: 0; background: transparent; color: var(--ui-text-3); font-size: 18px; line-height: 1; cursor: pointer; }
+.notice-close:hover, .notice-close:focus-visible { color: var(--ui-text); outline: none; }

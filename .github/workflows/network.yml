@@ -39,9 +39,9 @@ jobs:
           set -euo pipefail
           if ! gh release view network >/dev/null 2>&1; then
             # --latest=false: el buscador de actualizaciones del launcher sigue
-            # viendo la última versión de Aureus, no esta release de datos.
+            # viendo la última versión de Valiand, no esta release de datos.
             gh release create network --latest=false --title "Red de servidores" \
-              --notes "Archivos de la red de servidores de Aureus. Los genera la Action Publish server network; no los edites a mano."
+              --notes "Archivos de la red de servidores de Valiand. Los genera la Action Publish server network; no los edites a mano."
           fi
           # Primero los archivos y al final el índice firmado, para que ningún
           # jugador vea un índice que apunte a archivos que aún no existen.

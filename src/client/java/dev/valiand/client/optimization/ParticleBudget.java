@@ -1,6 +1,6 @@
-package dev.aureus.client.optimization;
+package dev.valiand.client.optimization;
 
-import dev.aureus.client.config.ClientConfig;
+import dev.valiand.client.config.ClientConfig;
 import net.minecraft.client.Minecraft;
 
 public final class ParticleBudget {

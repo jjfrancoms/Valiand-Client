@@ -263,7 +263,7 @@ mod tests {
     #[test]
     fn log_listing_only_exposes_known_files() {
         let base = std::env::temp_dir().join(format!(
-            "aureus-logs-{}-{}",
+            "valiand-logs-{}-{}",
             std::process::id(),
             modified_seconds(Path::new("."))
         ));
@@ -292,7 +292,7 @@ mod tests {
 
     #[test]
     fn long_logs_are_truncated_from_the_start() {
-        let path = std::env::temp_dir().join(format!("aureus-tail-{}.log", std::process::id()));
+        let path = std::env::temp_dir().join(format!("valiand-tail-{}.log", std::process::id()));
         let line = "x".repeat(99) + "\n";
         fs::write(&path, line.repeat(((MAX_LOG_BYTES / 100) + 50) as usize) + "FIN\n").unwrap();
         let (text, truncated, _) = read_tail(&path).unwrap();

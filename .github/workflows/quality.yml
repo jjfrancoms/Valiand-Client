@@ -44,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS se prueba en "Verify Aureus", que compila y empaqueta la app
+        # macOS se prueba en "Verify Valiand", que compila y empaqueta la app
         # completa. Repetirlo aquí solo sumaba otra espera por un Mac.
         os: [windows-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}

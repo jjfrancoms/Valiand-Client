@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Genera la red de servidores de Aureus a partir de la carpeta network/.
+// Genera la red de servidores de Valiand a partir de la carpeta network/.
 //
 //   node scripts/build-network.mjs keygen
 //       Crea un par de claves Ed25519. La privada va al secreto
