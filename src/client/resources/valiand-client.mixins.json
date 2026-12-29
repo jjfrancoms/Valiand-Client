@@ -1,6 +1,6 @@
 {
   "required": true,
-  "package": "dev.aureus.client.mixin",
+  "package": "dev.valiand.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
     "ParticleEngineMixin"

@@ -1,6 +1,6 @@
-# Tu red de servidores en Aureus
+# Tu red de servidores en Valiand
 
-Con esto, Aureus se convierte en el launcher de **tus** servidores: tú decides qué mods,
+Con esto, Valiand se convierte en el launcher de **tus** servidores: tú decides qué mods,
 configs, resource packs, shaders, colores, logo y noticias tiene cada servidor, y tus
 jugadores solo pulsan **Jugar**. El launcher descarga lo nuevo, retira lo que quitaste,
 comprueba cada archivo por su hash y entra directo a tu servidor.
@@ -8,23 +8,23 @@ comprueba cada archivo por su hash y entra directo a tu servidor.
 ## Cómo funciona
 
 ```
-Tú (GitHub)                                   Jugador (Aureus)
+Tú (GitHub)                                   Jugador (Valiand)
 network/servers/survival/server.json   ──┐
 network/servers/survival/files/...       │  Action "Publish server network"
 network/network.json                     ├─► calcula SHA-512 y tamaño de cada archivo,
                                          │   firma el índice con tu clave privada
                                          └─► release "network" en GitHub
                                                          │
-                                 Aureus lee el índice, comprueba la firma con la clave
+                                 Valiand lee el índice, comprueba la firma con la clave
                                  pública que lleva dentro, sincroniza la instancia
                                  "server-survival" y entra a play.miservidor.net
 ```
 
 - **Firma Ed25519**: solo quien tenga tu clave privada puede publicar una lista que
-  Aureus acepte. Un enlace cambiado o un archivo alterado se rechaza.
+  Valiand acepte. Un enlace cambiado o un archivo alterado se rechaza.
 - **Cadena de hashes**: el índice firmado fija el SHA-512 de cada manifiesto, y cada
   manifiesto fija el SHA-512 de cada archivo.
-- **Sin vuelta atrás**: Aureus no acepta una lista más antigua que la última que vio.
+- **Sin vuelta atrás**: Valiand no acepta una lista más antigua que la última que vio.
 
 ## Configuración inicial (una sola vez)
 
@@ -47,7 +47,7 @@ network/network.json                     ├─► calcula SHA-512 y tamaño de 
 3. **Pon la clave pública en el launcher.** Edita
    `launcher/src-tauri/network.config.json` y pega la línea corta en `"publicKey"`.
    Esa clave va dentro del launcher, así que tus jugadores necesitan una versión de
-   Aureus compilada con ella: publica una nueva versión del launcher después de este paso.
+   Valiand compilada con ella: publica una nueva versión del launcher después de este paso.
 
 4. **Nombre, color y noticias de la red.** Edita `network/network.json`. Para el logo y
    el fondo, pon los archivos en `network/branding/` y escribe su ruta, por ejemplo
@@ -58,9 +58,9 @@ network/network.json                     ├─► calcula SHA-512 y tamaño de 
 
 ## Desde el panel de owner (recomendado)
 
-1. En Ajustes pulsa **Conectar GitHub**. Crea un token "Fine-grained" solo para este repositorio con **Contents: Read and write** y **Actions: Read**, y pégalo. Aureus lo guarda en el llavero del sistema.
+1. En Ajustes pulsa **Conectar GitHub**. Crea un token "Fine-grained" solo para este repositorio con **Contents: Read and write** y **Actions: Read**, y pégalo. Valiand lo guarda en el llavero del sistema.
 2. Aparece la pestaña **Owner**. Ahí editas la red y cada servidor.
-3. Pulsa **Publicar cambios**: Aureus crea un commit en `network/` y la Action `Publish server network` firma y publica. Si la red cambió en GitHub mientras editabas, el panel te pide recargar en vez de pisar esos cambios.
+3. Pulsa **Publicar cambios**: Valiand crea un commit en `network/` y la Action `Publish server network` firma y publica. Si la red cambió en GitHub mientras editabas, el panel te pide recargar en vez de pisar esos cambios.
 
 Los cambios sin publicar viven solo en el panel abierto: si cierras el launcher antes de publicar, se pierden. Los archivos que subas quedan en el repositorio, que es público si tu repositorio lo es.
 
@@ -78,8 +78,8 @@ Los cambios sin publicar viven solo en el panel abierto: si cierras el launcher 
    | `minecraft` | Versión de Minecraft, por ejemplo `1.21.11` |
    | `loader.version` | Versión de Fabric Loader |
    | `modrinth` | Mods de Modrinth: `{ "project": "sodium", "version": "latest" }` o una versión exacta. Las dependencias obligatorias se añaden solas |
-   | `memory` | RAM para tu modpack: `{ "recommendedMb": 6144, "minimumMb": 4096 }`. Aureus usa la recomendada en una instancia nueva, sube al mínimo a quien tenga menos y nunca pasa de la mitad de la RAM del equipo; si no alcanza, avisa al jugador |
-   | `includeAureusMod` | `true` para incluir el mod de Aureus (HUD y optimización) en 1.21.11 |
+   | `memory` | RAM para tu modpack: `{ "recommendedMb": 6144, "minimumMb": 4096 }`. Valiand usa la recomendada en una instancia nueva, sube al mínimo a quien tenga menos y nunca pasa de la mitad de la RAM del equipo; si no alcanza, avisa al jugador |
+   | `includeAureusMod` | `true` para incluir el mod de Valiand (HUD y optimización) en 1.21.11 |
    | `exclusiveMods` | `true` (recomendado): los `.jar` que el jugador añada por su cuenta se apartan a `mods-desactivados`, nunca se borran |
    | `branding` | `logo` y `background` del servidor. El color es uno solo para toda la red: `branding.accent` de `network.json` |
    | `news` | Noticias del servidor: `title`, `body`, `date` |
@@ -88,12 +88,12 @@ Los cambios sin publicar viven solo en el panel abierto: si cierras el launcher 
    - `files/mods/`, `files/config/`, `files/resourcepacks/`, `files/shaderpacks/`:
      siempre iguales a los tuyos. Si cambias uno, se actualiza en todos los jugadores.
    - `defaults/config/` (y las otras carpetas): se copian **solo la primera vez**; si el
-     jugador los cambia (por ejemplo sus teclas), Aureus no los toca.
+     jugador los cambia (por ejemplo sus teclas), Valiand no los toca.
 4. Haz commit y push a `main`. La Action **Publish server network** genera, firma y
    publica todo en la release `network`. Puedes ver el resultado en la pestaña Actions.
    La próxima vez que un jugador pulse **Jugar**, recibe los cambios.
 
-Para quitar un mod, bórralo de `modrinth` o de `files/` y haz push. Aureus lo retira
+Para quitar un mod, bórralo de `modrinth` o de `files/` y haz push. Valiand lo retira
 de los jugadores en la siguiente sincronización.
 
 ## Recomendaciones
@@ -108,15 +108,15 @@ de los jugadores en la siguiente sincronización.
 
 ## Qué ve el jugador
 
-- Al abrir Aureus, tu servidor se prepara en segundo plano (varias descargas a la vez), así
+- Al abrir Valiand, tu servidor se prepara en segundo plano (varias descargas a la vez), así
   que al pulsar PLAY normalmente solo comprueba los archivos. Se puede apagar en Ajustes.
-- Con la red configurada, Aureus oculta lo que no necesita un jugador de tu red: catálogo
+- Con la red configurada, Valiand oculta lo que no necesita un jugador de tu red: catálogo
   de versiones, buscador de Modrinth, importar/exportar instancias, servidores propios y
   mods experimentales. **Ajustes → Herramientas avanzadas** los vuelve a mostrar.
 - En **Inicio**, el botón PLAY entra al último servidor de la red que eligió (o al
   primero), después de comprobar y actualizar sus archivos.
 - En **Servidores** aparecen tus servidores con logo, estado en línea y noticias.
-- Sin conexión, Aureus muestra la última lista verificada; para jugar necesita que la
+- Sin conexión, Valiand muestra la última lista verificada; para jugar necesita que la
   instancia ya esté preparada.
 - Sus instancias personales siguen disponibles en **Biblioteca**. En las instancias de
   tus servidores no puede instalar ni desactivar mods a mano.

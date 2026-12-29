@@ -74,7 +74,7 @@ pub struct DownloadFile {
     pub url: String,
 }
 
-/// Hash obligatorio para cualquier descarga. Aureus no escribe en disco un
+/// Hash obligatorio para cualquier descarga. Valiand no escribe en disco un
 /// archivo descargado si el origen no publicó un hash verificable.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ExpectedHash {
@@ -110,7 +110,7 @@ impl ExpectedHash {
             return Self::sha1(value);
         }
         Err(format!(
-            "{label} no publicó ningún hash; Aureus no instala archivos sin verificar"
+            "{label} no publicó ningún hash; Valiand no instala archivos sin verificar"
         ))
     }
 
@@ -696,7 +696,7 @@ pub async fn install_modrinth_projects(
         .iter()
         .map(|(_, file)| file.filename.as_str())
         .collect();
-    let manifest_path = mods.join(".aureus-mods.json");
+    let manifest_path = mods.join(".valiand-mods.json");
     let previous = fs::read(&manifest_path)
         .ok()
         .and_then(|bytes| serde_json::from_slice::<ManagedModsManifest>(&bytes).ok())
@@ -710,12 +710,12 @@ pub async fn install_modrinth_projects(
         let destination = mods.join(&file.filename);
         if destination.exists() && !previously_managed.contains(&file.filename) {
             return Err(format!(
-                "El mod {} ya existe y no es administrado por Aureus; se conservó sin cambios",
+                "El mod {} ya existe y no es administrado por Valiand; se conservó sin cambios",
                 file.filename
             ));
         }
     }
-    let stage = mods.join(".aureus-stage");
+    let stage = mods.join(".valiand-stage");
     if stage.exists() {
         fs::remove_dir_all(&stage).map_err(|e| e.to_string())?;
     }
@@ -741,7 +741,7 @@ pub async fn install_modrinth_projects(
         }
         count += 1;
     }
-    let rollback = mods.join(".aureus-rollback");
+    let rollback = mods.join(".valiand-rollback");
     if rollback.exists() {
         fs::remove_dir_all(&rollback).map_err(|e| e.to_string())?;
     }
@@ -1067,7 +1067,7 @@ mod tests {
 
     fn test_directory(name: &str) -> PathBuf {
         std::env::temp_dir().join(format!(
-            "aureus-{name}-{}-{}",
+            "valiand-{name}-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -1090,7 +1090,7 @@ mod tests {
     fn failed_mod_transaction_restores_previous_files() {
         let root = test_directory("rollback");
         let mods = root.join("mods");
-        let rollback = mods.join(".aureus-rollback");
+        let rollback = mods.join(".valiand-rollback");
         fs::create_dir_all(&rollback).unwrap();
         fs::write(mods.join("new.jar"), b"new").unwrap();
         fs::write(rollback.join("old.jar"), b"old").unwrap();

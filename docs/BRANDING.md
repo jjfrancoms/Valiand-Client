@@ -1,7 +1,7 @@
-# Branding de Aureus
+# Branding de Valiand
 
 El aspecto del launcher está fijo en el código. Para cambiarlo hay que publicar una
-versión nueva de Aureus. La identidad de cada red (logo, fondo y acento de los
+versión nueva de Valiand. La identidad de cada red (logo, fondo y acento de los
 servidores) es aparte: el owner la publica desde el panel Owner sin sacar versión.
 
 ## Dónde está cada cosa

@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    aureus_launcher_lib::run()
+    valiand_launcher_lib::run()
 }

@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::network::NetworkConfig;
 
 const API: &str = "https://api.github.com";
-const KEYRING_SERVICE: &str = "Aureus Launcher Owner";
+const KEYRING_SERVICE: &str = "Valiand Client Owner";
 const KEYRING_ACCOUNT: &str = "github-token";
 const NETWORK_DIR: &str = "network";
 const WORKFLOW_FILE: &str = "network.yml";
@@ -80,7 +80,7 @@ fn client(token: &str) -> Result<reqwest::Client, String> {
     auth.set_sensitive(true);
     headers.insert(AUTHORIZATION, auth);
     reqwest::Client::builder()
-        .user_agent(concat!("Aureus-Launcher/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Valiand-Client/", env!("CARGO_PKG_VERSION")))
         .default_headers(headers)
         .https_only(true)
         .build()
@@ -727,7 +727,7 @@ pub async fn owner_mod_versions(
     let loaders = serde_json::to_string(&["fabric"]).map_err(|e| e.to_string())?;
     let games = serde_json::to_string(&[minecraft.trim()]).map_err(|e| e.to_string())?;
     let versions: Vec<Value> = reqwest::Client::builder()
-        .user_agent(concat!("Aureus-Launcher/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Valiand-Client/", env!("CARGO_PKG_VERSION")))
         .https_only(true)
         .build()
         .map_err(|e| e.to_string())?
@@ -759,7 +759,7 @@ pub async fn owner_mod_versions(
 
 fn public_client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
-        .user_agent(concat!("Aureus-Launcher/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Valiand-Client/", env!("CARGO_PKG_VERSION")))
         .https_only(true)
         .connect_timeout(std::time::Duration::from_secs(8))
         .timeout(std::time::Duration::from_secs(20))

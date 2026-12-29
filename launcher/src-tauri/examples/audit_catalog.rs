@@ -15,7 +15,7 @@ struct Manifest {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     tauri::async_runtime::block_on(async {
         let client = reqwest::Client::builder()
-            .user_agent("Aureus-Catalog-Audit/0.3.0")
+            .user_agent("Valiand-Catalog-Audit/0.3.0")
             .build()?;
         let manifest: Manifest = client
             .get("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json")

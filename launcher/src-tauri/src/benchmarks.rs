@@ -1,6 +1,6 @@
 //! Historial de mediciones de FPS y comparación antes/después.
 //!
-//! El mod escribe `aureus-benchmark.json` cada 20 s mientras se juega. Aquí
+//! El mod escribe `valiand-benchmark.json` cada 20 s mientras se juega. Aquí
 //! se guarda una copia con el contexto de la instancia (memoria, argumentos,
 //! mods activos, modo) para comparar dos mediciones y decir qué cambió.
 
@@ -43,7 +43,7 @@ pub struct BenchmarkComparison {
 }
 
 fn history_path(instance_id: &str) -> Result<std::path::PathBuf, String> {
-    Ok(instance_root(instance_id)?.join("aureus-benchmarks.json"))
+    Ok(instance_root(instance_id)?.join("valiand-benchmarks.json"))
 }
 
 fn read_history(instance_id: &str) -> Result<Vec<BenchmarkEntry>, String> {
@@ -148,7 +148,7 @@ pub fn list_benchmarks(instance_id: String) -> Result<Vec<BenchmarkEntry>, Strin
 pub fn record_benchmark(instance_id: String, label: String) -> Result<BenchmarkEntry, String> {
     let root = instance_root(&instance_id)?;
     let value: serde_json::Value = serde_json::from_slice(
-        &fs::read(root.join("aureus-benchmark.json"))
+        &fs::read(root.join("valiand-benchmark.json"))
             .map_err(|_| "Juega al menos 20 segundos con esta instancia para tener una medición")?,
     )
     .map_err(|e| e.to_string())?;

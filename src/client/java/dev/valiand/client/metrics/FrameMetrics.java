@@ -1,4 +1,4 @@
-package dev.aureus.client.metrics;
+package dev.valiand.client.metrics;
 
 import net.minecraft.client.Minecraft;
 import net.fabricmc.loader.api.FabricLoader;
@@ -55,7 +55,7 @@ public final class FrameMetrics {
         try {
             Runtime runtime = Runtime.getRuntime();
             long used = (runtime.totalMemory() - runtime.freeMemory()) / 1_048_576L;
-            Path output = FabricLoader.getInstance().getGameDir().resolve("aureus-benchmark.json");
+            Path output = FabricLoader.getInstance().getGameDir().resolve("valiand-benchmark.json");
             String json = "{\n  \"timestamp\": " + timestamp + ",\n  \"averageFps\": " + averageFps()
                     + ",\n  \"onePercentLow\": " + onePercentLow() + ",\n  \"memoryUsedMb\": " + used
                     + ",\n  \"samples\": " + size + "\n}\n";

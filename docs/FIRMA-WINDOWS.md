@@ -20,7 +20,7 @@ workflow de releases funciona igual que antes y Windows sale sin firma.
 
 En https://signpath.org/apply completa la solicitud. Datos del proyecto:
 
-- Nombre: Aureus Launcher
+- Nombre: Valiand Client
 - Repositorio: https://github.com/jjfrancoms/aureus-client
 - Licencia: MIT
 - Descargas: https://github.com/jjfrancoms/aureus-client/releases
@@ -36,7 +36,7 @@ En SignPath (con 2FA activada):
 
 1. En tu organización, agrega el sistema de compilación de confianza
    **GitHub.com** y enlázalo al proyecto.
-2. Instala la **SignPath GitHub App** y dale acceso solo a `aureus-client`.
+2. Instala la **SignPath GitHub App** y dale acceso solo a `valiand-client`.
 3. En el proyecto, crea una configuración de artefacto y pega el contenido de
    [`.signpath/artifact-configuration.xml`](../.signpath/artifact-configuration.xml).
 4. Revisa que la política de firma (signing policy) pida aprobación manual.

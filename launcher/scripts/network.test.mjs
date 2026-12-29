@@ -48,7 +48,7 @@ async function build(outDir, sequence = 1765480000) {
 }
 
 test("genera un índice firmado con la cadena de hashes completa", async () => {
-  const out = await mkdtemp(join(tmpdir(), "aureus-network-"));
+  const out = await mkdtemp(join(tmpdir(), "valiand-network-"));
   try {
     const { index } = await build(out);
     assert.equal(index.servers.length, 1, "las carpetas con _ se ignoran");
@@ -74,7 +74,7 @@ test("genera un índice firmado con la cadena de hashes completa", async () => {
 });
 
 test("rechaza una firma de otra clave y un manifiesto alterado", async () => {
-  const out = await mkdtemp(join(tmpdir(), "aureus-network-"));
+  const out = await mkdtemp(join(tmpdir(), "valiand-network-"));
   try {
     const { index } = await build(out);
     await assert.rejects(verifyNetwork({ outDir: out, publicKey: "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo" }), /firma/);
@@ -101,8 +101,8 @@ test("los nombres publicados no tienen puntos que GitHub cambiaría", () => {
 });
 
 test("el fondo acepta GIF y video; el logo solo imágenes fijas", async () => {
-  const source = await mkdtemp(join(tmpdir(), "aureus-media-src-"));
-  const out = await mkdtemp(join(tmpdir(), "aureus-media-out-"));
+  const source = await mkdtemp(join(tmpdir(), "valiand-media-src-"));
+  const out = await mkdtemp(join(tmpdir(), "valiand-media-out-"));
   try {
     await cp(fixture, source, { recursive: true });
     await writeFile(join(source, "branding", "fondo.gif"), Buffer.from("GIF89a fondo"));
@@ -125,8 +125,8 @@ test("el fondo acepta GIF y video; el logo solo imágenes fijas", async () => {
 });
 
 test("el mapa en vivo es opcional y solo acepta páginas http(s)", async () => {
-  const source = await mkdtemp(join(tmpdir(), "aureus-map-src-"));
-  const out = await mkdtemp(join(tmpdir(), "aureus-map-out-"));
+  const source = await mkdtemp(join(tmpdir(), "valiand-map-src-"));
+  const out = await mkdtemp(join(tmpdir(), "valiand-map-out-"));
   try {
     await cp(fixture, source, { recursive: true });
     const file = join(source, "servers", "lobby", "server.json");

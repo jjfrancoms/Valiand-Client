@@ -144,7 +144,7 @@ fn now() -> u64 {
 pub(crate) fn data_root() -> Result<PathBuf, String> {
     let path = dirs::config_dir()
         .ok_or("No se localizó la carpeta de configuración")?
-        .join("Aureus Launcher");
+        .join("Valiand Client");
     fs::create_dir_all(&path).map_err(|e| e.to_string())?;
     Ok(path)
 }
@@ -365,7 +365,7 @@ pub fn duplicate_managed_instance(
     } else {
         fs::create_dir_all(&destination).map_err(|e| e.to_string())?;
     }
-    let descriptor = destination.join("aureus-instance.json");
+    let descriptor = destination.join("valiand-instance.json");
     if descriptor.exists() {
         let mut value: serde_json::Value =
             serde_json::from_slice(&fs::read(&descriptor).map_err(|e| e.to_string())?)
@@ -468,7 +468,7 @@ pub fn verify_instance_integrity(instance_id: String) -> Result<IntegrityReport,
         return verify_server_instance(&instance_id);
     }
     let mods = instance_root(&instance_id)?.join("mods");
-    let manifest_path = mods.join(".aureus-mods.json");
+    let manifest_path = mods.join(".valiand-mods.json");
     if !manifest_path.exists() {
         return Ok(IntegrityReport {
             valid: true,
@@ -476,7 +476,7 @@ pub fn verify_instance_integrity(instance_id: String) -> Result<IntegrityReport,
             missing_files: Vec::new(),
             modified_files: Vec::new(),
             unmanaged_files: Vec::new(),
-            summary: "La instancia aún no tiene un manifiesto administrado por Aureus".into(),
+            summary: "La instancia aún no tiene un manifiesto administrado por Valiand".into(),
         });
     }
     let manifest: serde_json::Value =
@@ -544,7 +544,7 @@ pub fn verify_instance_integrity(instance_id: String) -> Result<IntegrityReport,
     })
 }
 
-/// Los servidores de la red no usan el manifiesto de Aureus: se comparan con
+/// Los servidores de la red no usan el manifiesto de Valiand: se comparan con
 /// lo que instaló su última sincronización.
 fn verify_server_instance(instance_id: &str) -> Result<IntegrityReport, String> {
     let Some(check) = crate::network::verify_server_files(&instance_root(instance_id)?)? else {
@@ -762,7 +762,7 @@ pub fn export_instance(instance_id: String) -> Result<String, String> {
     }
     let exports = data_root()?.join("exports");
     fs::create_dir_all(&exports).map_err(|e| e.to_string())?;
-    let output = exports.join(format!("{instance_id}-{}.aureuspack", now()));
+    let output = exports.join(format!("{instance_id}-{}.valiandpack", now()));
     let file = fs::File::create(&output).map_err(|e| e.to_string())?;
     let mut writer = zip::ZipWriter::new(file);
     zip_tree(&mut writer, &source, &source)?;
@@ -835,7 +835,7 @@ pub fn export_profile(instance_id: String) -> Result<String, String> {
         .ok_or("No existe la instancia seleccionada")?;
     let config_path = instance_root(&instance.id)?
         .join("config")
-        .join("aureus-client.json");
+        .join("valiand-client.json");
     let client_config = fs::read(&config_path)
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
@@ -852,7 +852,7 @@ pub fn export_profile(instance_id: String) -> Result<String, String> {
     };
     let exports = data_root()?.join("exports");
     fs::create_dir_all(&exports).map_err(|e| e.to_string())?;
-    let output = exports.join(format!("{}-{}.aureusprofile", instance.id, now()));
+    let output = exports.join(format!("{}-{}.valiandprofile", instance.id, now()));
     fs::write(
         &output,
         serde_json::to_vec_pretty(&profile).map_err(|e| e.to_string())?,
@@ -887,7 +887,7 @@ pub fn import_profile(
     write_instances(&instances)?;
     let config = instance_root(&instance_id)?
         .join("config")
-        .join("aureus-client.json");
+        .join("valiand-client.json");
     if let Some(parent) = config.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
@@ -1101,7 +1101,7 @@ fn remove_temporary_files(root: &Path) -> Result<u64, String> {
     {
         let path = entry.path();
         if path.is_dir() {
-            if entry.file_name() == ".aureus-stage" {
+            if entry.file_name() == ".valiand-stage" {
                 removed += tree_size(&path);
                 fs::remove_dir_all(path).map_err(|e| e.to_string())?;
             } else {
@@ -1388,7 +1388,7 @@ pub fn sync_client_config(instance_id: String, profile: String) -> Result<String
         profile_settings(&profile).ok_or_else(|| format!("Perfil desconocido: {profile}"))?;
     let path = instance_root(&instance_id)?
         .join("config")
-        .join("aureus-client.json");
+        .join("valiand-client.json");
     let parent = path.parent().ok_or("Ruta de configuración no válida")?;
     fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     let existing = fs::read(&path).ok();
@@ -1492,7 +1492,7 @@ pub async fn search_modrinth(query: String, version: String) -> Result<Vec<Modri
     ])
     .map_err(|e| e.to_string())?;
     let response: ModrinthSearch = reqwest::Client::builder()
-        .user_agent(concat!("Aureus-Launcher/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Valiand-Client/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|e| e.to_string())?
         .get("https://api.modrinth.com/v2/search")
@@ -1516,7 +1516,7 @@ pub async fn install_modrinth(
 ) -> Result<String, String> {
     crate::network::ensure_user_managed(&instance_id)?;
     let client = reqwest::Client::builder()
-        .user_agent(concat!("Aureus-Launcher/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Valiand-Client/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|e| e.to_string())?;
     let result = crate::version_manager::install_modrinth_projects(
@@ -1550,7 +1550,7 @@ pub fn enable_safe_mode(instance_id: String) -> Result<String, String> {
         let name = entry.file_name().to_string_lossy().into_owned();
         let essential = name.contains("fabric-api")
             || name.contains("fabricloader")
-            || name.contains("aureus-client");
+            || name.contains("valiand-client");
         if path.extension().and_then(|v| v.to_str()) == Some("jar") && !essential {
             fs::rename(&path, path.with_extension("jar.disabled")).map_err(|e| e.to_string())?;
             disabled += 1;
@@ -1563,7 +1563,7 @@ pub fn enable_safe_mode(instance_id: String) -> Result<String, String> {
 
 #[tauri::command]
 pub fn read_benchmark(instance_id: String) -> Result<BenchmarkReport, String> {
-    let path = instance_root(&instance_id)?.join("aureus-benchmark.json");
+    let path = instance_root(&instance_id)?.join("valiand-benchmark.json");
     if !path.exists() {
         return Ok(BenchmarkReport {
             available: false,

@@ -22,8 +22,8 @@ const gradleProperties = await readFile(resolve(repositoryDirectory, "gradle.pro
 const modVersion = gradleProperties.match(/^mod_version=(.+)$/m)?.[1]?.trim();
 if (!modVersion) throw new Error("No se encontró mod_version en gradle.properties");
 await copyFile(
-  resolve(repositoryDirectory, `build/libs/aureus-client-${modVersion}.jar`),
-  resolve(outputDirectory, "aureus-client-minecraft-1.21.11.jar"),
+  resolve(repositoryDirectory, `build/libs/valiand-client-${modVersion}.jar`),
+  resolve(outputDirectory, "valiand-client-minecraft-1.21.11.jar"),
 );
 
 for (const asset of assets) {
@@ -40,4 +40,4 @@ for (const asset of assets) {
   await writeFile(resolve(outputDirectory, asset.name), bytes);
 }
 
-console.log("Recursos integrados de Aureus preparados.");
+console.log("Recursos integrados de Valiand preparados.");

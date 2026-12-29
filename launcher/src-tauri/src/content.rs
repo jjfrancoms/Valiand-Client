@@ -102,7 +102,7 @@ pub fn update_text_file(path: &Path, change: impl FnOnce(&str) -> String) -> Res
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    let temporary = path.with_extension("aureus-tmp");
+    let temporary = path.with_extension("valiand-tmp");
     fs::write(&temporary, change(&current)).map_err(|e| e.to_string())?;
     #[cfg(target_os = "windows")]
     if path.exists() {

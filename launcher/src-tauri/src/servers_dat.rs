@@ -1,13 +1,13 @@
 //! Lista de «Multijugador» del juego (`servers.dat`, NBT sin comprimir).
 //!
-//! Aureus agrega arriba los servidores oficiales de la red y respeta los que
+//! Valiand agrega arriba los servidores oficiales de la red y respeta los que
 //! el jugador agregó a mano. Recuerda qué direcciones puso él mismo para poder
 //! quitarlas si el owner cambia la dirección o retira un servidor.
 
 use std::{fs, path::Path};
 
 const FILE_NAME: &str = "servers.dat";
-const MANAGED_FILE: &str = "aureus-servers.json";
+const MANAGED_FILE: &str = "valiand-servers.json";
 const MAX_DEPTH: usize = 32;
 const MAX_FILE_BYTES: u64 = 4 * 1024 * 1024;
 
@@ -294,7 +294,7 @@ fn normalized(address: &str) -> String {
 }
 
 /// Pone los oficiales arriba, en orden. Conserva el icono y las preferencias
-/// de un oficial que ya estaba; quita los que Aureus puso antes y ya no están.
+/// de un oficial que ya estaba; quita los que Valiand puso antes y ya no están.
 fn merge(
     existing: Vec<Tag>,
     official: &[OfficialServer],
@@ -373,7 +373,7 @@ pub fn sync(game_dir: &Path, official: &[OfficialServer]) -> Result<(), String> 
     root.set("servers", Tag::List(10, merged));
     let bytes = serialize(&root);
     if fs::read(&path).ok().as_deref() != Some(bytes.as_slice()) {
-        let temporary = game_dir.join("servers.dat.aureus-tmp");
+        let temporary = game_dir.join("servers.dat.valiand-tmp");
         fs::write(&temporary, &bytes).map_err(|error| error.to_string())?;
         #[cfg(target_os = "windows")]
         if path.exists() {
@@ -483,7 +483,7 @@ mod tests {
 
     #[test]
     fn sync_writes_and_updates_the_file() {
-        let dir = std::env::temp_dir().join(format!("aureus-servers-dat-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("valiand-servers-dat-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         sync(&dir, &[official("Uno", "uno.net")]).unwrap();

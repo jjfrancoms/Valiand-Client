@@ -1,6 +1,6 @@
-package dev.aureus.client.ui;
+package dev.valiand.client.ui;
 
-import dev.aureus.client.config.ClientConfig;
+import dev.valiand.client.config.ClientConfig;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -20,7 +20,7 @@ public final class HudEditorScreen extends Screen {
     private double dragOffsetY;
 
     public HudEditorScreen(Screen parent) {
-        super(Component.literal("Editor HUD de Aureus"));
+        super(Component.literal("Editor HUD de Valiand"));
         this.parent = parent;
     }
 

@@ -32,8 +32,8 @@ pub mod version_manager;
 
 const CLIENT_ID: &str = "c7d2ee0d-7dda-4de0-8e45-198e287ddc8b";
 const MINECRAFT_VERSION: &str = "1.21.11";
-const MOD_FILE_NAME: &str = "aureus-client-minecraft-1.21.11.jar";
-const MOD_BYTES: &[u8] = include_bytes!("../../../outputs/aureus-client-minecraft-1.21.11.jar");
+const MOD_FILE_NAME: &str = "valiand-client-minecraft-1.21.11.jar";
+const MOD_BYTES: &[u8] = include_bytes!("../../../outputs/valiand-client-minecraft-1.21.11.jar");
 const FABRIC_API_FILE_NAME: &str = "fabric-api-0.141.6+1.21.11.jar";
 const FABRIC_INSTALLER_BYTES: &[u8] = include_bytes!("../../../outputs/fabric-installer-1.1.2.jar");
 const FABRIC_PROFILE: &str = "fabric-loader-0.19.3-1.21.11";
@@ -135,7 +135,7 @@ struct StoredAccountSummary {
 }
 
 fn session_keyring() -> Result<keyring::Entry, String> {
-    keyring::Entry::new("Aureus Launcher", "minecraft-session").map_err(|error| error.to_string())
+    keyring::Entry::new("Valiand Client", "minecraft-session").map_err(|error| error.to_string())
 }
 
 fn load_stored_session() -> Option<MinecraftSession> {
@@ -167,11 +167,11 @@ fn save_stored_session(session: &MinecraftSession, expires_in: u64) -> Result<()
     session_keyring()?
         .set_password(&secret)
         .map_err(|error| error.to_string())?;
-    keyring::Entry::new("Aureus Launcher Account", &session.uuid)
+    keyring::Entry::new("Valiand Client Account", &session.uuid)
         .map_err(|error| error.to_string())?
         .set_password(&secret)
         .map_err(|error| error.to_string())?;
-    let path = aureus_data_directory()?.join("accounts.json");
+    let path = valiand_data_directory()?.join("accounts.json");
     let mut accounts: Vec<StoredAccountSummary> = fs::read(&path)
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
@@ -200,7 +200,7 @@ fn save_stored_session(session: &MinecraftSession, expires_in: u64) -> Result<()
 }
 
 fn accounts_path() -> Result<PathBuf, String> {
-    Ok(aureus_data_directory()?.join("accounts.json"))
+    Ok(valiand_data_directory()?.join("accounts.json"))
 }
 
 fn read_account_summaries() -> Result<Vec<StoredAccountSummary>, String> {
@@ -224,11 +224,11 @@ fn write_account_summaries(accounts: &[StoredAccountSummary]) -> Result<(), Stri
 }
 
 fn account_entry(uuid: &str) -> Result<keyring::Entry, String> {
-    keyring::Entry::new("Aureus Launcher Account", uuid).map_err(|error| error.to_string())
+    keyring::Entry::new("Valiand Client Account", uuid).map_err(|error| error.to_string())
 }
 
 fn refresh_entry(uuid: &str) -> Result<keyring::Entry, String> {
-    keyring::Entry::new("Aureus Launcher Refresh", uuid).map_err(|error| error.to_string())
+    keyring::Entry::new("Valiand Client Refresh", uuid).map_err(|error| error.to_string())
 }
 
 fn save_refresh_token(uuid: &str, token: &str) -> Result<(), String> {
@@ -453,7 +453,7 @@ async fn upload_minecraft_skin(
     body.extend_from_slice(&png);
     body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
     let response = reqwest::Client::builder()
-        .user_agent(concat!("Aureus-Launcher/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Valiand-Client/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(8))
         .timeout(Duration::from_secs(30))
         .build()
@@ -489,7 +489,7 @@ async fn minecraft_skin_texture(uuid: String) -> Result<Vec<u8>, String> {
         return Err("UUID de cuenta no válido".into());
     }
     let client = reqwest::Client::builder()
-        .user_agent(concat!("Aureus-Launcher/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Valiand-Client/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(8))
         .timeout(Duration::from_secs(15))
         .build()
@@ -555,7 +555,7 @@ fn logout_minecraft_account(auth: State<'_, AuthState>) -> Result<String, String
         .lock()
         .map_err(|_| "Estado de autenticación bloqueado")? = None;
     let _ = session_keyring()?.delete_credential();
-    let path = aureus_data_directory()?.join("accounts.json");
+    let path = valiand_data_directory()?.join("accounts.json");
     if let Ok(bytes) = fs::read(&path) {
         if let Ok(mut accounts) = serde_json::from_slice::<Vec<StoredAccountSummary>>(&bytes) {
             for account in &mut accounts {
@@ -663,7 +663,7 @@ struct DiagnosticsReport {
     minecraft_directory: String,
     fabric_installed: bool,
     fabric_api_installed: bool,
-    aureus_installed: bool,
+    valiand_installed: bool,
     latest_log_tail: String,
 }
 
@@ -688,7 +688,7 @@ struct UpdateStatus {
 #[tauri::command]
 async fn check_launcher_update() -> Result<UpdateStatus, String> {
     let response: serde_json::Value = reqwest::Client::builder()
-        .user_agent(concat!("Aureus-Launcher/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Valiand-Client/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|e| e.to_string())?
         .get("https://api.github.com/repos/jjfrancoms/aureus-client/releases/latest")
@@ -744,22 +744,40 @@ fn ensure_not_cancelled(runtime: &RuntimeState) -> Result<(), String> {
     }
 }
 
-fn aureus_data_directory() -> Result<PathBuf, String> {
+/// Las instancias que vienen de Aureus traen su mod con el nombre antiguo. Con
+/// el de Valiand al lado se cargarían los dos, así que el antiguo se quita.
+fn remove_legacy_mod(mods: &Path) {
+    let Ok(entries) = fs::read_dir(mods) else { return };
+    for entry in entries.filter_map(Result::ok) {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with("aureus-client-minecraft-") && name.ends_with(".jar") {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
+}
+
+fn valiand_data_directory() -> Result<PathBuf, String> {
     let base = dirs::config_dir().ok_or("No se pudo localizar la carpeta de configuración")?;
-    let path = base.join("Aureus Launcher");
+    let path = base.join("Valiand Client");
+    // Antes el launcher se llamaba Aureus: la primera vez se mueve su carpeta
+    // para conservar instancias, mundos y ajustes.
+    let legacy = base.join("Aureus Launcher");
+    if !path.exists() && legacy.is_dir() {
+        let _ = fs::rename(&legacy, &path);
+    }
     fs::create_dir_all(&path).map_err(|error| error.to_string())?;
     Ok(path)
 }
 
 fn instances_path() -> Result<PathBuf, String> {
-    Ok(aureus_data_directory()?.join("instances.json"))
+    Ok(valiand_data_directory()?.join("instances.json"))
 }
 
 fn selected_version_path() -> Result<PathBuf, String> {
-    Ok(aureus_data_directory()?.join("selected-version.txt"))
+    Ok(valiand_data_directory()?.join("selected-version.txt"))
 }
 fn selected_instance_path() -> Result<PathBuf, String> {
-    Ok(aureus_data_directory()?.join("selected-instance.txt"))
+    Ok(valiand_data_directory()?.join("selected-instance.txt"))
 }
 
 fn valid_local_identifier(value: &str) -> bool {
@@ -791,7 +809,7 @@ fn read_selected_instance() -> String {
 #[tauri::command]
 async fn version_catalog() -> Result<Vec<MinecraftVersionEntry>, String> {
     let manifest: MojangManifest = reqwest::Client::builder()
-        .user_agent(concat!("Aureus-Launcher/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Valiand-Client/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(8))
         .timeout(Duration::from_secs(20))
         .build()
@@ -837,10 +855,10 @@ fn selected_version() -> String {
 #[tauri::command]
 fn selected_version_status() -> Result<SelectedVersionStatus, String> {
     let version = read_selected_version();
-    let path = aureus_data_directory()?
+    let path = valiand_data_directory()?
         .join("instances-data")
         .join(read_selected_instance())
-        .join("aureus-instance.json");
+        .join("valiand-instance.json");
     if !path.exists() {
         return Ok(SelectedVersionStatus {
             version,
@@ -904,7 +922,7 @@ async fn install_selected_version(
     let minecraft =
         minecraft_directory().ok_or("No se pudo localizar la carpeta compartida de Minecraft")?;
     let client = reqwest::Client::builder()
-        .user_agent(concat!("Aureus-Launcher/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Valiand-Client/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|error| error.to_string())?;
     emit_launch(
@@ -916,10 +934,10 @@ async fn install_selected_version(
     let installed =
         version_manager::install_official_version(&version, &minecraft, &client).await?;
     ensure_not_cancelled(&runtime)?;
-    let instance_dir = aureus_data_directory()?
+    let instance_dir = valiand_data_directory()?
         .join("instances-data")
         .join(&version);
-    if instance_dir.join("aureus-instance.json").exists() {
+    if instance_dir.join("valiand-instance.json").exists() {
         emit_launch(
             &app,
             58,
@@ -930,6 +948,7 @@ async fn install_selected_version(
     }
     fs::write(selected_instance_path()?, &version).map_err(|error| error.to_string())?;
     fs::create_dir_all(instance_dir.join("mods")).map_err(|error| error.to_string())?;
+    remove_legacy_mod(&instance_dir.join("mods"));
     fs::create_dir_all(instance_dir.join("resourcepacks")).map_err(|error| error.to_string())?;
     emit_launch(
         &app,
@@ -956,7 +975,7 @@ async fn install_selected_version(
     );
     let java_path = version_manager::ensure_java_runtime(
         launch_meta.java_major,
-        &aureus_data_directory()?.join("runtimes"),
+        &valiand_data_directory()?.join("runtimes"),
         &client,
     )
     .await?;
@@ -1002,7 +1021,7 @@ async fn install_selected_version(
         "state": state, "loaderVersion": loader, "javaPath": java_path, "modCount": mod_count, "unavailableMods": unavailable
     });
     fs::write(
-        instance_dir.join("aureus-instance.json"),
+        instance_dir.join("valiand-instance.json"),
         serde_json::to_vec_pretty(&descriptor).map_err(|error| error.to_string())?,
     )
     .map_err(|error| error.to_string())?;
@@ -1035,7 +1054,7 @@ fn run_fabric_installer(
     loader_version: &str,
 ) -> Result<std::process::Output, String> {
     let installer = std::env::temp_dir().join(format!(
-        "aureus-fabric-installer-{}.jar",
+        "valiand-fabric-installer-{}.jar",
         std::process::id()
     ));
     fs::write(&installer, FABRIC_INSTALLER_BYTES).map_err(|error| error.to_string())?;
@@ -1145,9 +1164,10 @@ async fn sync_network_server(
     let instance_id = network::server_instance_id(&entry.id);
     let instance_dir = professional::instance_root(&instance_id)?;
     fs::create_dir_all(instance_dir.join("mods")).map_err(|error| error.to_string())?;
+    remove_legacy_mod(&instance_dir.join("mods"));
     let version = manifest.minecraft.clone();
     let loader = manifest.loader.version.clone();
-    let descriptor_path = instance_dir.join("aureus-instance.json");
+    let descriptor_path = instance_dir.join("valiand-instance.json");
     let current: Option<serde_json::Value> = fs::read(&descriptor_path)
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok());
@@ -1170,7 +1190,7 @@ async fn sync_network_server(
         let minecraft = minecraft_directory()
             .ok_or("No se pudo localizar la carpeta compartida de Minecraft")?;
         let official = reqwest::Client::builder()
-            .user_agent(concat!("Aureus-Launcher/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("Valiand-Client/", env!("CARGO_PKG_VERSION")))
             .build()
             .map_err(|error| error.to_string())?;
         emit_sync(&app, quiet, 10, "Minecraft", format!("Preparando Minecraft {version}"));
@@ -1181,7 +1201,7 @@ async fn sync_network_server(
         emit_sync(&app, quiet, 22, "Java", format!("Preparando Java {}", launch_meta.java_major));
         let java_path = version_manager::ensure_java_runtime(
             launch_meta.java_major,
-            &aureus_data_directory()?.join("runtimes"),
+            &valiand_data_directory()?.join("runtimes"),
             &official,
         )
         .await?;
@@ -1200,14 +1220,14 @@ async fn sync_network_server(
         })
     };
     ensure_not_cancelled(&runtime)?;
-    let include_aureus = manifest.include_aureus_mod && version == MINECRAFT_VERSION;
-    let aureus_path = instance_dir.join("mods").join(MOD_FILE_NAME);
-    if include_aureus {
-        fs::write(&aureus_path, MOD_BYTES).map_err(|error| error.to_string())?;
-    } else if aureus_path.exists() {
-        fs::remove_file(&aureus_path).map_err(|error| error.to_string())?;
+    let include_valiand = manifest.include_aureus_mod && version == MINECRAFT_VERSION;
+    let valiand_path = instance_dir.join("mods").join(MOD_FILE_NAME);
+    if include_valiand {
+        fs::write(&valiand_path, MOD_BYTES).map_err(|error| error.to_string())?;
+    } else if valiand_path.exists() {
+        fs::remove_file(&valiand_path).map_err(|error| error.to_string())?;
     }
-    let extra: Vec<&str> = if include_aureus { vec![MOD_FILE_NAME] } else { Vec::new() };
+    let extra: Vec<&str> = if include_valiand { vec![MOD_FILE_NAME] } else { Vec::new() };
     let previous = network::read_state(&instance_dir);
     let plan = network::plan_sync(&instance_dir, &manifest, &previous, &extra)?;
     let progress_app = app.clone();
@@ -1260,7 +1280,7 @@ async fn sync_network_server(
         .iter()
         .filter(|file| file.path.starts_with("mods/"))
         .count()
-        + usize::from(include_aureus));
+        + usize::from(include_valiand));
     descriptor["networkServer"] = serde_json::json!(entry.id);
     fs::write(
         &descriptor_path,
@@ -1297,8 +1317,8 @@ async fn sync_network_server(
 fn default_instance() -> Result<GameInstance, String> {
     let game_directory = minecraft_directory().ok_or("No se pudo localizar Minecraft")?;
     Ok(GameInstance {
-        id: "aureus-1-21-11".into(),
-        name: "Aureus 1.21.11".into(),
+        id: "valiand-1-21-11".into(),
+        name: "Valiand 1.21.11".into(),
         minecraft_version: MINECRAFT_VERSION.into(),
         loader_version: "0.19.3".into(),
         memory_mb: 5120,
@@ -1355,7 +1375,7 @@ fn save_instance(instance: GameInstance) -> Result<GameInstance, String> {
         return Err("La memoria debe estar entre 2 y 16 GB".into());
     }
     if instance.minecraft_version != MINECRAFT_VERSION {
-        return Err("Esta versión de Aureus solo admite Minecraft 1.21.11".into());
+        return Err("Esta versión de Valiand solo admite Minecraft 1.21.11".into());
     }
     let mut instances = read_instances()?;
     if let Some(existing) = instances.iter_mut().find(|item| item.id == instance.id) {
@@ -1370,7 +1390,7 @@ fn save_instance(instance: GameInstance) -> Result<GameInstance, String> {
 #[tauri::command]
 fn collect_diagnostics() -> Result<DiagnosticsReport, String> {
     let minecraft = minecraft_directory().ok_or("No se pudo localizar Minecraft")?;
-    let managed_java = version_manager::find_java(&aureus_data_directory()?.join("runtimes"));
+    let managed_java = version_manager::find_java(&valiand_data_directory()?.join("runtimes"));
     let java_program = managed_java.unwrap_or_else(|| PathBuf::from("java"));
     let java_version = std::process::Command::new(java_program)
         .arg("-version")
@@ -1383,7 +1403,7 @@ fn collect_diagnostics() -> Result<DiagnosticsReport, String> {
                 .to_string()
         })
         .unwrap_or_else(|_| "Java no detectado".into());
-    let managed_log = aureus_data_directory()?
+    let managed_log = valiand_data_directory()?
         .join("logs")
         .join(logs::launcher_log_name(&read_selected_instance()));
     let latest_log = if managed_log.exists() {
@@ -1409,7 +1429,7 @@ fn collect_diagnostics() -> Result<DiagnosticsReport, String> {
             .join(format!("{FABRIC_PROFILE}.json"))
             .exists(),
         fabric_api_installed: minecraft.join("mods").join(FABRIC_API_FILE_NAME).exists(),
-        aureus_installed: minecraft.join("mods").join(MOD_FILE_NAME).exists(),
+        valiand_installed: minecraft.join("mods").join(MOD_FILE_NAME).exists(),
         latest_log_tail,
     })
 }
@@ -1433,11 +1453,11 @@ fn minecraft_directory() -> Option<PathBuf> {
 fn launcher_status() -> LauncherStatus {
     let minecraft = minecraft_directory();
     let version = read_selected_version();
-    let instance_root = aureus_data_directory()
+    let instance_root = valiand_data_directory()
         .unwrap_or_else(|_| PathBuf::new())
         .join("instances-data")
         .join(read_selected_instance());
-    let descriptor = fs::read(instance_root.join("aureus-instance.json"))
+    let descriptor = fs::read(instance_root.join("valiand-instance.json"))
         .ok()
         .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok());
     let fabric_installed = descriptor
@@ -1452,7 +1472,7 @@ fn launcher_status() -> LauncherStatus {
             .filter_map(Result::ok)
             .any(|entry| entry.path().extension().and_then(|value| value.to_str()) == Some("jar"));
     let java_available = version_manager::find_java(
-        &aureus_data_directory()
+        &valiand_data_directory()
             .unwrap_or_else(|_| PathBuf::new())
             .join("runtimes"),
     )
@@ -1545,7 +1565,7 @@ fn replace_launch_tokens(
         ),
         ("${clientid}", CLIENT_ID.into()),
         ("${auth_xuid}", String::new()),
-        ("${launcher_name}", "Aureus".into()),
+        ("${launcher_name}", "Valiand".into()),
         ("${launcher_version}", env!("CARGO_PKG_VERSION").into()),
         (
             "${library_directory}",
@@ -1615,11 +1635,11 @@ async fn launch_selected_minecraft(
         .map_err(|_| "Estado de autenticación bloqueado")?
         .clone()
         .ok_or("Inicia sesión con Microsoft desde Cuenta antes de jugar")?;
-    let instance_dir = aureus_data_directory()?
+    let instance_dir = valiand_data_directory()?
         .join("instances-data")
         .join(&instance_id);
     let descriptor: InstanceDescriptor = serde_json::from_slice(
-        &fs::read(instance_dir.join("aureus-instance.json"))
+        &fs::read(instance_dir.join("valiand-instance.json"))
             .map_err(|_| "Prepara esta versión antes de jugar")?,
     )
     .map_err(|error| error.to_string())?;
@@ -1692,7 +1712,7 @@ async fn launch_selected_minecraft(
         .collect::<Vec<_>>()
         .join(separator);
     fs::create_dir_all(&descriptor.game_directory).map_err(|error| error.to_string())?;
-    let log_dir = aureus_data_directory()?.join("logs");
+    let log_dir = valiand_data_directory()?.join("logs");
     fs::create_dir_all(&log_dir).map_err(|error| error.to_string())?;
     let stdout = File::create(log_dir.join(logs::launcher_log_name(&instance_id)))
         .map_err(|error| error.to_string())?;
@@ -1799,7 +1819,7 @@ async fn launch_selected_minecraft(
             .map(|duration| duration.as_secs())
             .unwrap_or(0),
     };
-    // «Mantener Aureus abierto» apagado: la ventana se oculta mientras se
+    // «Mantener Valiand abierto» apagado: la ventana se oculta mientras se
     // juega y vuelve a aparecer cuando Minecraft se cierra.
     let main_window = app.get_webview_window("main");
     if hide_launcher {
@@ -1941,7 +1961,7 @@ fn begin_microsoft_login(auth: State<'_, AuthState>) -> Result<LoginStart, Strin
                     .cloned()
                     .unwrap_or_else(|| "Microsoft no devolvió un código".into())
             })?;
-            let body = "<html><body style='font-family:system-ui;background:#0b0e0b;color:#eef5df;padding:48px'><h1>Aureus Launcher</h1><p>Inicio de sesión recibido. Ya puedes cerrar esta pestaña.</p></body></html>";
+            let body = "<html><body style='font-family:system-ui;background:#0b0e0b;color:#eef5df;padding:48px'><h1>Valiand Client</h1><p>Inicio de sesión recibido. Ya puedes cerrar esta pestaña.</p></body></html>";
             let response = format!("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body);
             stream
                 .write_all(response.as_bytes())
@@ -2295,7 +2315,7 @@ pub fn run() {
             sync_network_server
         ])
         .run(tauri::generate_context!())
-        .expect("no se pudo iniciar Aureus Launcher");
+        .expect("no se pudo iniciar Valiand Client");
 }
 
 #[cfg(test)]

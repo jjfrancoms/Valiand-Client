@@ -18,7 +18,7 @@ loom {
     splitEnvironmentSourceSets()
 
     mods {
-        "aureus-client" {
+        "valiand-client" {
             sourceSet sourceSets.main
             sourceSet sourceSets.client
         }

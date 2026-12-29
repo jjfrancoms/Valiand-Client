@@ -1,13 +1,13 @@
-package dev.aureus.client;
+package dev.valiand.client;
 
-import dev.aureus.client.config.ClientConfig;
-import dev.aureus.client.metrics.CombatMetrics;
-import dev.aureus.client.metrics.FrameMetrics;
-import dev.aureus.client.optimization.ParticleBudget;
-import dev.aureus.client.optimization.VanillaOptimizer;
-import dev.aureus.client.optimization.OptimizationProfile;
-import dev.aureus.client.ui.PerformanceHud;
-import dev.aureus.client.ui.ConfigScreen;
+import dev.valiand.client.config.ClientConfig;
+import dev.valiand.client.metrics.CombatMetrics;
+import dev.valiand.client.metrics.FrameMetrics;
+import dev.valiand.client.optimization.ParticleBudget;
+import dev.valiand.client.optimization.VanillaOptimizer;
+import dev.valiand.client.optimization.OptimizationProfile;
+import dev.valiand.client.ui.PerformanceHud;
+import dev.valiand.client.ui.ConfigScreen;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -17,8 +17,8 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
-public final class AureusClient implements ClientModInitializer {
-    public static final String MOD_ID = "aureus_client";
+public final class ValiandClient implements ClientModInitializer {
+    public static final String MOD_ID = "valiand_client";
     private boolean initialProfileApplied;
     private String activeServer = "";
 
@@ -29,10 +29,10 @@ public final class AureusClient implements ClientModInitializer {
                 Identifier.fromNamespaceAndPath(MOD_ID, "controls")
         );
         KeyMapping openMenu = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.aureus_client.open_menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category
+                "key.valiand_client.open_menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category
         ));
         KeyMapping captureMode = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.aureus_client.capture_mode", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F8, category
+                "key.valiand_client.capture_mode", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F8, category
         ));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!initialProfileApplied && client.options != null) {
@@ -62,7 +62,7 @@ public final class AureusClient implements ClientModInitializer {
                 ClientConfig.save();
                 if (client.player != null) {
                     client.player.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                            ClientConfig.get().captureMode ? "Aureus: HUD oculto" : "Aureus: HUD visible"), true);
+                            ClientConfig.get().captureMode ? "Valiand: HUD oculto" : "Valiand: HUD visible"), true);
                 }
             }
         });

@@ -654,7 +654,7 @@ function renderEditor() {
   const loaderSelect = h("select", {}, h("option", { value: config.loader.version, text: config.loader.version })) as HTMLSelectElement;
   const loaderHint = h("small", {});
   const drawMcHint = () => {
-    mcHint.textContent = config.includeAureusMod !== false && config.minecraft !== "1.21.11" ? "El mod de Aureus es para 1.21.11; en esta versión no se instalará." : "";
+    mcHint.textContent = config.includeAureusMod !== false && config.minecraft !== "1.21.11" ? "El mod de Valiand es para 1.21.11; en esta versión no se instalará." : "";
   };
   const fillLoaders = async (pickRecommended: boolean, forceRecommended = false) => {
     loaderSelect.disabled = true;
@@ -679,7 +679,7 @@ function renderEditor() {
       gameVersions ??= (await invoke<GameVersion[]>("version_catalog")).filter(item => item.versionType === "release");
       const ids = gameVersions.map(item => item.id);
       if (!ids.includes(config.minecraft)) ids.unshift(config.minecraft);
-      mcSelect.replaceChildren(...ids.map(version => h("option", { value: version, text: version === "1.21.11" ? `${version} · la del mod de Aureus` : version })));
+      mcSelect.replaceChildren(...ids.map(version => h("option", { value: version, text: version === "1.21.11" ? `${version} · la del mod de Valiand` : version })));
       mcSelect.value = config.minecraft;
     } catch { /* se queda la versión actual como única opción */ }
   };
@@ -786,7 +786,7 @@ function renderEditor() {
   const mods = group(modsHeading, null,
     h("div", { class: "setting-row" }, search, button("Buscar", "secondary", () => void doSearch())),
     results, modList,
-    switchRow("Incluir el mod de Aureus", config.includeAureusMod !== false, value => { config.includeAureusMod = value; drawMcHint(); }),
+    switchRow("Incluir el mod de Valiand", config.includeAureusMod !== false, value => { config.includeAureusMod = value; drawMcHint(); }),
     switchRow("Bloquear mods del jugador", config.exclusiveMods !== false, value => { config.exclusiveMods = value; }));
 
   const target = h("select", { class: "setting-input setting-input-grow", title: "Dónde se instalan los archivos que subas" }, ...FILE_GROUPS.map(group => h("optgroup", { label: group.label },

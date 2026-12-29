@@ -1,4 +1,4 @@
-package dev.aureus.client.metrics;
+package dev.valiand.client.metrics;
 
 import net.minecraft.client.Minecraft;
 

@@ -1,4 +1,4 @@
-use aureus_launcher_lib::version_manager;
+use valiand_launcher_lib::version_manager;
 use std::{env, fs};
 
 fn main() {
@@ -6,9 +6,9 @@ fn main() {
     let minecraft = dirs::data_dir().expect("data dir").join("minecraft");
     let config = dirs::config_dir()
         .expect("config dir")
-        .join("Aureus Launcher");
+        .join("Valiand Client");
     let client = reqwest::Client::builder()
-        .user_agent("Aureus-Launcher-Verification/0.3.0")
+        .user_agent("Valiand-Client-Verification/0.3.0")
         .build()
         .unwrap();
     tauri::async_runtime::block_on(async {

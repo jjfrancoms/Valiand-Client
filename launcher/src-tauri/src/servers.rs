@@ -430,12 +430,12 @@ mod tests {
         let json = serde_json::json!({
             "version": {"name": "1.21.11", "protocol": 774},
             "players": {"online": 12, "max": 200},
-            "description": {"text": "§aBienvenido ", "extra": [{"text": "a Aureus"}, "§l!"]},
+            "description": {"text": "§aBienvenido ", "extra": [{"text": "a Valiand"}, "§l!"]},
             "favicon": "data:image/png;base64,AAAA"
         });
         let status = parse_status(&json, Some(31));
         assert!(status.online);
-        assert_eq!(status.motd, "Bienvenido a Aureus!");
+        assert_eq!(status.motd, "Bienvenido a Valiand!");
         assert_eq!(status.players_online, 12);
         assert_eq!(status.latency_ms, Some(31));
         assert!(status.favicon.is_some());

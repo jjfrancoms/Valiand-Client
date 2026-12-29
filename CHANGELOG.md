@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0
+
+- Aureus ahora se llama **Valiand Client**: la app, el instalador, el mod dentro de Minecraft y toda la interfaz.
+- Es una app nueva para el sistema: hay que instalarla a mano desde la página de descargas. Aureus 0.4.11 avisa y lleva a esa página. Después de instalar Valiand se puede desinstalar Aureus.
+- La primera vez que se abre, Valiand mueve la carpeta de datos de Aureus (instancias, mundos y ajustes del launcher) a la suya. Hay que volver a iniciar sesión con Microsoft y, si eres owner, volver a conectar GitHub.
+- Al preparar una instancia que viene de Aureus se quita el mod antiguo para que no se cargue junto al de Valiand.
+
 ## 0.4.11
 
 - Aviso de cambio de nombre: cuando se publique Valiand Client (versión 1.0.0), Aureus lo avisa con un botón para descargarlo en lugar de instalarlo encima.
