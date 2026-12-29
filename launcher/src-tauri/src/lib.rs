@@ -1990,7 +1990,10 @@ fn begin_microsoft_login(auth: State<'_, AuthState>) -> Result<LoginStart, Strin
                     .cloned()
                     .unwrap_or_else(|| "Microsoft no devolvió un código".into())
             })?;
-            let body = "<html><body style='font-family:system-ui;background:#0b0e0b;color:#eef5df;padding:48px'><h1>Valiand Client</h1><p>Inicio de sesión recibido. Ya puedes cerrar esta pestaña.</p></body></html>";
+            // La página quita el código de la barra de direcciones (ya se usó y no
+            // sirve otra vez, pero no hace falta dejarlo a la vista) e intenta
+            // cerrar la pestaña; si el navegador no lo permite, avisa que se cierre.
+            let body = "<!DOCTYPE html><html lang='es'><head><meta charset='utf-8'><title>Valiand Client · Sesión iniciada</title></head><body style='font-family:system-ui;background:#0b0e0b;color:#eef5df;padding:48px'><h1>Valiand Client</h1><p>Inicio de sesión recibido. Vuelve a Valiand; ya puedes cerrar esta pestaña.</p><script>history.replaceState(null,'','/');setTimeout(function(){window.close()},800);</script></body></html>";
             let response = format!("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body);
             stream
                 .write_all(response.as_bytes())
