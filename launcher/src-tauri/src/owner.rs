@@ -480,10 +480,39 @@ fn non_empty(value: &Value, key: &str, max: usize) -> bool {
 
 /// Validación básica antes de subir; la completa la hace el generador en la
 /// Action, que falla sin publicar nada si algo no cuadra.
+/// Discord en «Tu red»: invitación opcional y hasta dos botones https.
+fn validate_discord(discord: &Value) -> Result<(), String> {
+    if discord.is_null() {
+        return Ok(());
+    }
+    let invite = discord["invite"].as_str().unwrap_or_default().trim();
+    if !invite.is_empty() && !crate::network::valid_discord_invite(invite) {
+        return Err("La invitación de Discord debe ser como https://discord.gg/abc123".into());
+    }
+    let buttons = discord["buttons"].as_array().cloned().unwrap_or_default();
+    if buttons.len() > crate::discord::MAX_BUTTONS {
+        return Err("Discord admite hasta 2 botones".into());
+    }
+    for (index, button) in buttons.iter().enumerate() {
+        let button = crate::discord::PresenceButton {
+            label: button["label"].as_str().unwrap_or_default().into(),
+            url: button["url"].as_str().unwrap_or_default().into(),
+        };
+        if !crate::discord::valid_button(&button) {
+            return Err(format!(
+                "Botón {} de Discord: pon un texto de hasta 32 caracteres y un enlace https",
+                index + 1
+            ));
+        }
+    }
+    Ok(())
+}
+
 pub fn validate_request(request: &OwnerPublishRequest) -> Result<(), String> {
     if !request.network.is_object() || !non_empty(&request.network, "name", 48) {
         return Err("La red necesita un nombre de hasta 48 caracteres".into());
     }
+    validate_discord(&request.network["discord"])?;
     let mut ids = BTreeSet::new();
     for server in &request.servers {
         if !valid_server_id(&server.id) {
@@ -512,6 +541,11 @@ pub fn validate_request(request: &OwnerPublishRequest) -> Result<(), String> {
     }
     if ids.is_empty() {
         return Err("La red necesita al menos un servidor".into());
+    }
+    match &request.network["primaryServer"] {
+        Value::Null => {}
+        Value::String(id) if ids.contains(id) => {}
+        _ => return Err("El servidor principal tiene que ser uno de tus servidores".into()),
     }
     for id in &request.deleted_servers {
         if !valid_server_id(id) || ids.contains(id) {
@@ -952,6 +986,34 @@ mod tests {
             content_base64: "A".repeat(4 * 1024 * 1024),
         }];
         assert!(validate_request(&big).is_err());
+    }
+
+    #[test]
+    fn discord_links_are_checked_before_publishing() {
+        let with = |discord: Value| {
+            let mut request = request(vec![("survival", server())]);
+            request.network["discord"] = discord;
+            validate_request(&request)
+        };
+        assert!(with(json!({ "invite": "https://discord.gg/abc", "buttons": [{ "label": "Unirse", "url": "https://discord.gg/abc" }] })).is_ok());
+        assert!(with(json!({ "invite": "https://evil.example/abc" })).is_err());
+        assert!(with(json!({ "buttons": [{ "label": "Unirse", "url": "http://discord.gg/abc" }] })).is_err());
+        assert!(with(json!({ "buttons": [{ "label": "", "url": "https://discord.gg/abc" }] })).is_err());
+        let three = json!([{ "label": "a", "url": "https://a.example" }, { "label": "b", "url": "https://b.example" }, { "label": "c", "url": "https://c.example" }]);
+        assert!(with(json!({ "buttons": three })).is_err());
+    }
+
+    #[test]
+    fn primary_server_must_be_one_of_the_servers() {
+        let with = |primary: Value| {
+            let mut request = request(vec![("survival", server())]);
+            request.network["primaryServer"] = primary;
+            validate_request(&request)
+        };
+        assert!(with(Value::Null).is_ok());
+        assert!(with(json!("survival")).is_ok());
+        assert!(with(json!("creativo")).is_err());
+        assert!(with(json!(3)).is_err());
     }
 
     #[test]

@@ -1,0 +1,319 @@
+/* Tarjeta común, PLAY con progreso, preferencias, Owner y bienvenida. */
+
+/* ===== Componente común de tarjeta: misma jerarquía en todas las secciones =====
+   Cabecera: icono · ETIQUETA · Título · descripción · acción a la derecha
+   Filas:    icono · nombre · descripción · controles a la derecha (+ zona ancha opcional) */
+.panel.card { padding: 0; }
+.card-head { display: flex; align-items: flex-start; gap: 14px; padding: 20px 22px; }
+.card-head > .icon, .card-head > svg.brand, .card-row > .icon, .card-row > svg.brand { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--ui-text-2); }
+.card-text { flex: 1; min-width: 0; }
+.card-head h3 { margin: 6px 0 0; color: var(--ui-text); font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+.card-head p { margin: 4px 0 0; color: var(--ui-text-2); font-size: 12.5px; line-height: 1.5; }
+.card-head p code { color: var(--ui-text-2); font-size: 12px; overflow-wrap: anywhere; }
+.card-action { flex: none; align-self: center; display: flex; align-items: center; gap: 8px; }
+.card-head-toggle { cursor: pointer; }
+
+.card-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 14px; row-gap: 12px; align-items: center; padding: 14px 22px; border-top: 1px solid var(--ui-line); }
+.card-row > .icon, .card-row > svg.brand { margin-top: 0; }
+.card-row .card-text strong, .card-row .card-text small { display: block; }
+.card-row .card-text strong { color: var(--ui-text); font-size: 13px; font-weight: 600; }
+.card-row .card-text small { margin-top: 3px; color: var(--ui-text-3); font-size: 11.5px; line-height: 1.45; text-transform: none; letter-spacing: normal; }
+.card-row .card-text small:empty { display: none; }
+label.card-row { cursor: pointer; }
+.card-row.sub-row { padding-left: 56px; }
+.card-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.card-controls-start { justify-content: flex-start; }
+.card-controls select { min-width: 200px; }
+.card-wide { grid-column: 2 / -1; display: grid; gap: 10px; min-width: 0; }
+.card-wide:has(> pre[hidden]:only-child) { display: none; }
+.card-body { padding: 16px 22px 20px; border-top: 1px solid var(--ui-line); }
+.card-body .content-list { margin-top: 0; }
+
+/* Desplegables con la misma cabecera */
+details.card > summary.card-head { position: relative; padding-right: 52px; list-style: none; cursor: pointer; }
+details.card > summary.card-head::-webkit-details-marker { display: none; }
+details.card > summary.card-head::after { content: '+'; position: absolute; right: 22px; top: 50%; float: none; transform: translateY(-50%); color: var(--ui-text-3); font-size: 18px; font-weight: 400; }
+details.card[open] > summary.card-head::after { content: '−'; }
+details.card[open] > summary.card-head { border-bottom: 0; }
+details.card.disclosure > :not(summary) { margin-inline: 0; }
+details.card.disclosure > :last-child { margin-bottom: 0; }
+
+/* Interruptores iguales en todas partes */
+input[role="switch"] { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 38px; height: 22px; margin: 0; border: 1px solid var(--ui-line-strong); border-radius: 999px; background: color-mix(in srgb, var(--gray-19) 8%, transparent); cursor: pointer; transition: background .16s ease, border-color .16s ease; }
+input[role="switch"]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--gray-14); transition: transform .16s ease, background .16s ease; }
+input[role="switch"]:checked { border-color: var(--gray-18); background: var(--gray-18); }
+input[role="switch"]:checked::before { transform: translateX(16px); background: var(--gray-02); }
+input[role="switch"]:focus-visible { outline: 2px solid color-mix(in srgb, var(--gray-19) 50%, transparent); outline-offset: 2px; }
+input[role="switch"]:disabled { opacity: .45; cursor: default; }
+
+/* Contenidos de filas concretas */
+.library-primary { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.memory-row output { color: var(--ui-text); font-size: 15px; font-weight: 600; }
+.memory-row input[type="range"] { width: 100%; }
+.memory-row .range-labels { display: flex; justify-content: space-between; color: var(--ui-text-3); font-size: 10.5px; }
+.java-settings .card-wide label { color: var(--ui-text-2); font-size: 11.5px; font-weight: 600; margin: 4px 0 0; }
+.java-settings textarea { width: 100%; min-height: 96px; resize: vertical; }
+.experimental-mods { display: flex; flex-wrap: wrap; gap: 8px 20px; min-width: 0; }
+.experimental-mods label { display: flex; align-items: center; gap: 6px; color: var(--ui-text-2); font-size: 12.5px; }
+.feature-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.log-output, .diagnostics-output { margin: 0; }
+@media (max-width: 760px) {
+  .card-head { flex-wrap: wrap; }
+  .card-action { width: 100%; padding-left: 34px; }
+  .card-row { grid-template-columns: 20px minmax(0, 1fr); }
+  .card-row > .card-controls { grid-column: 2; justify-content: flex-start; }
+  .library-primary { grid-template-columns: 1fr; }
+}
+details.card > summary.card-head { font-size: inherit; font-weight: 400; color: inherit; }
+.card-wide > small, .card-wide > .muted-copy { color: var(--ui-text-3); font-size: 11.5px; }
+.library-select small:empty { display: none; }
+
+/* Progreso dentro del botón PLAY: etapa y % en el botón, barra en su borde inferior y el detalle encima */
+.play-slot { position: relative; }
+#launch-progress {
+  position: absolute; inset: 0; z-index: 4;
+  width: auto; transform: none; padding: 0 40px;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--gray-18); border-radius: 6px; overflow: visible;
+  background: var(--gray-18); color: var(--gray-02); box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+#launch-progress[hidden] { display: none !important; }
+#launch-progress .launch-progress-head { display: flex; align-items: baseline; gap: 10px; margin: 0; }
+#launch-stage { color: var(--gray-02); font-size: 15px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+#launch-percent { color: var(--gray-09); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#launch-progress .launch-progress-track { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; margin: 0; border-radius: 0 0 6px 6px; overflow: hidden; background: color-mix(in srgb, var(--gray-02) 14%, transparent); }
+#launch-progress-bar { display: block; height: 100%; width: 0; background: var(--gray-02); transition: width .3s ease; }
+#launch-detail { position: absolute; left: 50%; bottom: calc(100% + 14px); width: max-content; max-width: min(520px, calc(var(--app-w) * .8)); margin: 0; transform: translateX(-50%); overflow: hidden; color: var(--ui-text-2); font-size: 12.5px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+#cancel-launch { position: absolute; top: 50%; right: 10px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; transform: translateY(-50%); border: 0; border-radius: 4px; background: transparent; color: var(--gray-09); cursor: pointer; }
+#cancel-launch:hover, #cancel-launch:focus-visible { background: color-mix(in srgb, var(--gray-02) 8%, transparent); color: var(--gray-02); outline: none; }
+#cancel-launch .icon { width: 16px; height: 16px; }
+@media (prefers-reduced-motion: reduce) { #launch-progress-bar { transition: none; } }
+#cancel-launch { margin: 0; }
+
+/* Cabeza 3D de la skin en los avatares de cuenta; la inicial queda como texto oculto. */
+.has-head {
+  color: transparent !important;
+  background-size: 84% !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+
+/* Preferencias del launcher (Ajustes → Ventana y accesibilidad). */
+/* «Texto más grande» agranda todo con zoom. Con zoom, 100vh también crece y el
+   Inicio dejaba de caber en la ventana (PLAY quedaba cortado abajo); por eso
+   las alturas y anchos de ventana se dividen entre el mismo factor. */
+:root { --app-zoom: 1; --app-h: calc(100vh / var(--app-zoom)); --app-w: calc(100vw / var(--app-zoom)); }
+html.large-text { --app-zoom: 1.15; }
+html.large-text body { zoom: var(--app-zoom); }
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Enlace en línea dentro de un texto (por ejemplo «Ver novedades»). */
+.text-link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.text-link:hover { text-decoration-thickness: 2px; }
+.text-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 2px; }
+
+/* Vista 3D de la skin que se gira arrastrando. */
+.skin-canvas { position: relative; }
+.skin-viewer { position: absolute; inset: 8%; width: 84%; height: 84%; object-fit: contain; image-rendering: pixelated; cursor: grab; touch-action: none; border-radius: inherit; }
+.skin-viewer.dragging { cursor: grabbing; }
+.skin-viewer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Owner en dos columnas; en ventanas angostas vuelve a una sola. */
+.owner-columns { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.owner-column { display: grid; gap: 14px; min-width: 0; }
+.owner-column .settings-row { flex-wrap: wrap; }
+.owner-column .owner-cover .card-head { flex-wrap: wrap; }
+.owner-list .content-entry > div:first-child { display: grid; gap: 3px; min-width: 0; }
+@media (max-width: 1199px) { .owner-columns { grid-template-columns: minmax(0, 1fr); } }
+
+/* Pestañas largas en dos columnas cuando la ventana es ancha; en ventanas
+   más angostas las columnas se apilan y queda una sola, como antes. */
+.view-columns { display: grid; gap: 12px; align-items: start; }
+.view-column { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.view-column > * { margin: 0 !important; }
+.view-column:empty { display: none; }
+@media (min-width: 1200px) {
+  .view-columns { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+}
+/* Desde 1240 px «← Inicio» va a la izquierda del contenido: se le deja sitio. */
+@media (min-width: 1240px) {
+  body:not(.home-active) main { padding-inline: max(140px, calc((100% - 1240px) / 2)); }
+}
+/* En una columna angosta, los controles de una fila bajan debajo del texto. */
+.view-column { container-type: inline-size; }
+@container (max-width: 620px) {
+  .card-row:has(.card-controls > :nth-child(3)), .card-row.log-viewer { grid-template-columns: 20px minmax(0, 1fr); }
+  .card-row:has(.card-controls > :nth-child(3)) > .card-controls, .card-row.log-viewer > .card-controls { grid-column: 2; justify-content: flex-start; }
+}
+
+/* Inicio en curso: las demás pestañas se ven atenuadas y no aceptan cambios. */
+.launch-lock-banner { display: none; align-items: center; gap: 10px; margin: 0 0 14px; padding: 9px 12px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-sm); background: var(--ui-panel); color: var(--ui-text-2); font-size: 12px; }
+.launch-lock-banner .icon { flex: none; width: 16px; height: 16px; }
+.launch-lock-banner span { flex: 1; }
+.launch-lock-banner button { padding: 6px 12px; font-size: 11px; white-space: nowrap; }
+.launch-locked body:not(.home-active) .launch-lock-banner { display: flex; }
+.launch-locked .view:not([data-view-panel="home"]) > * { opacity: .55; transition: opacity .18s ease; }
+
+/* Owner · Nombre y apariencia: campos a la izquierda; logo y fondo a la derecha,
+   cada uno con su nombre, botones y el archivo debajo. */
+.owner-red { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px 24px; align-items: start; }
+.owner-red-fields, .owner-red-media { display: grid; gap: 14px; min-width: 0; }
+.owner-media-row { display: grid; gap: 6px; min-width: 0; }
+.owner-media-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.owner-media-head label { color: var(--ui-text-2); font-size: 12px; font-weight: 600; }
+.owner-media-actions { display: flex; gap: 8px; flex: none; }
+.owner-media-actions button { min-height: 34px; padding: 0 14px; }
+.owner-media-actions button:disabled { opacity: .5; }
+.owner-media-row .owner-file-name { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 560px) { .owner-red { grid-template-columns: minmax(0, 1fr); } }
+.owner-column { container-type: inline-size; }
+/* Portada de Inicio en la columna derecha: solo título y botones. */
+.owner-column .owner-cover .card-text p { display: none; }
+.owner-column .owner-cover { margin-bottom: 0; }
+/* Vista previa del Inicio desde Owner: barra fija arriba para volver. */
+.home-preview-bar { display: none; }
+.home-preview .home-preview-bar { position: fixed; top: 14px; left: 50%; z-index: 900; display: flex; align-items: center; gap: 14px; max-width: calc(var(--app-w) - 120px); padding: 8px 8px 8px 16px; transform: translateX(-50%); border: 1px solid var(--ui-line-strong); border-radius: 10px; background: color-mix(in srgb, var(--gray-01) 92%, transparent); box-shadow: 0 12px 40px color-mix(in srgb, var(--shadow) 50%, transparent); color: var(--ui-text-2); font-size: 12.5px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.home-preview .home-preview-bar b { color: var(--ui-text); }
+.home-preview .home-preview-bar button { flex: none; min-height: 32px; padding: 0 14px; }
+.owner-column .owner-cover .card-head { flex: 1; align-items: center; }
+.owner-column .owner-cover .card-action { margin-left: auto; }
+/* Vista previa del logo: aro alrededor del círculo de la barra lateral. */
+.home-preview-logo .rail-instance .brand-mark { box-shadow: 0 0 0 3px var(--network-accent, var(--warning)), 0 0 0 10px color-mix(in srgb, var(--network-accent, var(--warning)) 25%, transparent); animation: logo-spot 1.6s ease-in-out infinite; }
+@keyframes logo-spot { 50% { box-shadow: 0 0 0 3px var(--network-accent, var(--warning)), 0 0 0 16px transparent; } }
+.reduce-motion .home-preview-logo .rail-instance .brand-mark, .home-preview-logo.reduce-motion .rail-instance .brand-mark { animation: none; }
+@media (prefers-reduced-motion: reduce) { .home-preview-logo .rail-instance .brand-mark { animation: none; } }
+/* Editor de servidor: dos columnas y barra de guardar fija abajo. */
+.owner-editor { display: grid; gap: 14px; }
+.owner-editor-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.owner-address { display: flex; gap: 8px; }
+.owner-address input { flex: 1; min-width: 0; }
+.owner-address button { flex: none; }
+.owner-ping:empty { display: none; }
+.owner-ping[data-state="good"] { color: var(--accent, var(--success)); }
+.owner-ping[data-state="bad"] { color: var(--danger); }
+.owner-editor-bar { position: sticky; bottom: 12px; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 10px 10px 18px; border: 1px solid var(--ui-line-strong); border-radius: 12px; background: color-mix(in srgb, var(--gray-01) 94%, transparent); box-shadow: 0 12px 40px color-mix(in srgb, var(--shadow) 45%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.owner-editor-state { color: var(--ui-text-2); font-size: 13px; }
+.owner-editor-bar.dirty .owner-editor-state { color: var(--ui-text); font-weight: 600; }
+.owner-editor-bar.dirty .owner-editor-state::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--warning); vertical-align: 1px; }
+.owner-editor-bar .actions { display: flex; gap: 8px; }
+/* Tarjeta de muestra y miniatura del fondo en Apariencia. */
+.owner-server-card { grid-template-columns: 44px minmax(0, 1fr) auto; padding: 12px; }
+.owner-server-card .network-server-icon { width: 44px; height: 44px; }
+.owner-server-card button { pointer-events: none; }
+.owner-thumb { aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.owner-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.owner-spot { animation: owner-spot 1.4s ease-in-out 2; }
+@keyframes owner-spot { 50% { box-shadow: 0 0 0 3px var(--server-accent, var(--success)), 0 0 0 10px transparent; } }
+@media (prefers-reduced-motion: reduce) { .owner-spot { animation: none; } }
+@media (max-width: 1199px) { .owner-editor-columns { grid-template-columns: minmax(0, 1fr); } }
+.owner-cover[hidden], .owner-thumb[hidden], .owner-media-actions [hidden] { display: none !important; }
+.owner-editor-bar .actions { margin: 0; align-items: center; }
+/* Mods con icono y archivos propios agrupados. */
+.owner-mod-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.owner-mod-name > div:last-child { min-width: 0; }
+.owner-mod-icon { flex: none; width: 36px; height: 36px; display: grid; place-items: center; overflow: hidden; border-radius: 8px; background: color-mix(in srgb, var(--gray-19) 6%, transparent); font-weight: 800; }
+.owner-mod-icon img { width: 100%; height: 100%; object-fit: cover; }
+.owner-file-group { display: grid; gap: 8px; }
+.owner-file-group + .owner-file-group { margin-top: 10px; }
+.owner-file-group-head { display: grid; gap: 2px; }
+.owner-file-group-head small { color: var(--muted); font-size: 12px; }
+.owner-file-group .muted-copy { margin: 0; font-size: 12.5px; }
+.owner-list .content-entry > div.owner-mod-name:first-child { display: flex; align-items: center; gap: 12px; }
+.owner-mod-name > div:last-child { display: grid; gap: 3px; }
+.owner-editor-bar.error { border-color: color-mix(in srgb, var(--danger) 60%, transparent); }
+.owner-editor-bar.error .owner-editor-state { color: var(--danger); font-weight: 600; }
+.owner-editor-bar.error .owner-editor-state::before { display: none; }
+.network-server-actions { display: flex; gap: 8px; align-items: center; }
+
+/* Ajustes: una sola columna de grupos; cada fila es ícono, título y control. */
+.settings-list { display: grid; gap: 22px; max-width: 760px; }
+.settings-group-title { margin: 0 0 8px 4px; color: var(--ui-text-3); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.settings-group-body { overflow: hidden; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-panel); }
+.setting-row { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 10px 18px; }
+.setting-row + .setting-row { border-top: 1px solid var(--ui-line); }
+.setting-row[hidden] { display: none; }
+label.setting-row { cursor: pointer; }
+.setting-row > .icon, .setting-row > svg.brand, .setting-row > .brand-icon { flex: none; width: 18px; height: 18px; color: var(--ui-text-2); }
+.setting-main { flex: 1; min-width: 0; }
+.setting-main strong { display: block; color: var(--ui-text); font-size: 13.5px; font-weight: 500; }
+.setting-status { margin: 3px 0 0; color: var(--ui-text-2); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.setting-status:empty { display: none; }
+.setting-row .update-progress { margin-top: 10px; }
+.setting-row > button { flex: none; }
+.setting-sub { padding-left: 50px; }
+.setting-value { flex: none; max-width: 45%; overflow: hidden; color: var(--ui-text-3); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; user-select: all; }
+
+/* Sin descripciones: el perfil y el preset de Java solo se eligen. */
+#profile-info, #java-preset-info { display: none; }
+.card-row .card-text small:empty, .card-head p:empty { display: none; }
+
+/* Owner › Tu red: los mismos grupos que Ajustes. */
+.owner-list-view { max-width: 860px; }
+.settings-group-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.settings-group-head .settings-group-title { margin-bottom: 0; }
+.settings-group-head > button { min-height: 32px; padding: 0 14px; }
+.setting-actions { display: flex; flex: none; align-items: center; gap: 8px; min-width: 0; max-width: 65%; }
+.setting-actions > .setting-value { flex: 1 1 auto; max-width: 260px; }
+.setting-actions > button, .setting-actions > label { flex: none; }
+.setting-input { width: 280px; max-width: 100%; min-height: 36px; border: 1px solid var(--border); border-radius: 9px; padding: 0 12px; background: var(--surface-2); color: var(--text); font: inherit; }
+.setting-meta { display: block; margin-top: 3px; overflow: hidden; color: var(--ui-text-3); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.setting-meta.owner-dirty { color: var(--warning); }
+.setting-empty { color: var(--ui-text-3); font-size: 13px; }
+.owner-news-list { display: grid; }
+.owner-news-list .owner-news { border: 0; border-radius: 0; background: transparent; padding: 16px 18px; }
+.owner-news-list .owner-news + .owner-news { border-top: 1px solid var(--ui-line); }
+.owner-cover .file-button .icon, .owner-cover .secondary .icon { width: 16px; height: 16px; }
+.owner-view > .owner-cover { max-width: 860px; margin-bottom: 22px; }
+.owner-list-view .settings-group-body { overflow: visible; }
+
+/* Editor de servidor con grupos. */
+.setting-input-small { width: 90px; }
+.setting-row > .setting-input-grow { flex: 1; width: auto; }
+.setting-row > .owner-mod-icon { width: 32px; height: 32px; }
+.owner-rows { display: grid; }
+.owner-rows:empty, .owner-search-results[hidden] { display: none; }
+.owner-rows > .setting-row, .settings-group-body > .owner-rows, .settings-group-body > .setting-block { border-top: 1px solid var(--ui-line); }
+.settings-group-body > .owner-rows:first-child { border-top: 0; }
+.owner-search-results { background: color-mix(in srgb, var(--gray-19) 2%, transparent); }
+.setting-subhead { padding: 12px 18px 4px; border-top: 1px solid var(--ui-line); color: var(--ui-text-3); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.setting-block { padding: 16px 18px; }
+.owner-look-preview { display: grid; gap: 12px; }
+.owner-look-preview .owner-thumb { max-width: 360px; }
+.owner-ping[data-state="good"] { color: var(--success); }
+.owner-ping[data-state="bad"] { color: var(--danger); }
+.setting-main small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.45; color: var(--ui-text-2); }
+.setting-main small:empty { display: none; }
+
+/* Aviso superior: × para cerrarlo. */
+#notice[hidden] { display: none; }
+.notice-close { flex: none; margin-left: 8px; padding: 0 6px; border: 0; background: transparent; color: var(--ui-text-3); font-size: 18px; line-height: 1; cursor: pointer; }
+.notice-close:hover, .notice-close:focus-visible { color: var(--ui-text); outline: none; }
+
+/* Bienvenida: pantalla completa por encima de todo hasta elegir cómo jugar. */
+.welcome-screen { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 24px; background: radial-gradient(ellipse at 50% 35%, var(--gray-04), var(--gray-00) 70%); }
+.welcome-screen[hidden] { display: none; }
+body.welcome-active { overflow: hidden; }
+.welcome-card-box { display: grid; gap: 14px; width: min(420px, 100%); text-align: center; }
+.welcome-card-box h1 { margin: 0 0 10px; color: var(--ui-text); font-size: 34px; letter-spacing: -.02em; }
+.welcome-primary { min-height: 48px; font-size: 14px; }
+.welcome-offline { display: grid; gap: 10px; }
+.welcome-divider { display: flex; align-items: center; gap: 12px; margin: 8px 0 2px; color: var(--ui-text-3); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.welcome-divider::before, .welcome-divider::after { content: ""; flex: 1; height: 1px; background: var(--ui-line); }
+.welcome-accounts { display: grid; gap: 8px; }
+.welcome-accounts:empty { display: none; }
+.welcome-offline-form { display: flex; gap: 8px; }
+.welcome-offline-form[hidden] { display: none; }
+.welcome-offline-form input { flex: 1; min-width: 0; min-height: 40px; border: 1px solid var(--border); border-radius: 9px; padding: 0 12px; background: var(--surface-2); color: var(--text); font: inherit; }
+.welcome-note { margin: 0; color: var(--ui-text-3); font-size: 12px; line-height: 1.5; }
+.welcome-note[hidden] { display: none; }
+.welcome-error { margin: 0; color: var(--danger-text); font-size: 12px; }
+.welcome-error:empty { display: none; }
+
+/* Owner › Discord: aviso en la misma fila si un dato no es válido. */
+.setting-meta.owner-error { color: var(--danger-soft); }

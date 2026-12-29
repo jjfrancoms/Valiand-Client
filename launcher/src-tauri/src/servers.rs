@@ -1,26 +1,16 @@
-//! Lista de servidores con ping (Server List Ping) y entrada directa.
+//! Estado de un servidor (Server List Ping), direcciones y registros SRV.
+//! Lo usan el estado del servidor principal en Inicio, «Probar conexión» de
+//! Owner y la entrada directa al abrir Minecraft.
 
-use crate::professional::data_root;
-use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
+use serde::Serialize;
 use std::{
-    fs,
     io::{Read, Write},
     net::{TcpStream, ToSocketAddrs},
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant},
 };
 
-const MAX_SERVERS: usize = 100;
 const MAX_STATUS_BYTES: usize = 256 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(4);
-
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct SavedServer {
-    pub id: String,
-    pub name: String,
-    pub address: String,
-}
 
 #[derive(Serialize, Debug, Default)]
 #[serde(rename_all = "camelCase")]
@@ -96,79 +86,6 @@ impl ServerAddress {
             format!("{}:{}", self.host, self.port)
         }
     }
-}
-
-fn servers_file() -> Result<std::path::PathBuf, String> {
-    Ok(data_root()?.join("servers.json"))
-}
-
-fn read_servers() -> Result<Vec<SavedServer>, String> {
-    let path = servers_file()?;
-    if !path.exists() {
-        return Ok(Vec::new());
-    }
-    serde_json::from_slice(&fs::read(path).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
-}
-
-fn write_servers(servers: &[SavedServer]) -> Result<(), String> {
-    let path = servers_file()?;
-    let temporary = path.with_extension("json.tmp");
-    fs::write(
-        &temporary,
-        serde_json::to_vec_pretty(servers).map_err(|e| e.to_string())?,
-    )
-    .map_err(|e| e.to_string())?;
-    #[cfg(target_os = "windows")]
-    if path.exists() {
-        fs::remove_file(&path).map_err(|e| e.to_string())?;
-    }
-    fs::rename(temporary, path).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-pub fn list_servers() -> Result<Vec<SavedServer>, String> {
-    read_servers()
-}
-
-#[tauri::command]
-pub fn save_server(name: String, address: String) -> Result<SavedServer, String> {
-    let address = ServerAddress::parse(&address)?.display();
-    let name = name.trim();
-    let name = if name.is_empty() { address.as_str() } else { name };
-    if name.chars().count() > 48 || name.chars().any(char::is_control) {
-        return Err("El nombre del servidor debe tener hasta 48 caracteres".into());
-    }
-    let mut servers = read_servers()?;
-    if servers.iter().any(|server| server.address.eq_ignore_ascii_case(&address)) {
-        return Err("Ese servidor ya está en la lista".into());
-    }
-    if servers.len() >= MAX_SERVERS {
-        return Err(format!("La lista admite hasta {MAX_SERVERS} servidores"));
-    }
-    let nonce = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos();
-    let id = format!("{:x}", Sha256::digest(format!("{address}-{nonce}")))[..16].to_string();
-    let server = SavedServer {
-        id,
-        name: name.to_string(),
-        address,
-    };
-    servers.push(server.clone());
-    write_servers(&servers)?;
-    Ok(server)
-}
-
-#[tauri::command]
-pub fn remove_server(id: String) -> Result<(), String> {
-    let mut servers = read_servers()?;
-    let before = servers.len();
-    servers.retain(|server| server.id != id);
-    if servers.len() == before {
-        return Err("Ese servidor no está en la lista".into());
-    }
-    write_servers(&servers)
 }
 
 fn write_varint(buffer: &mut Vec<u8>, value: i32) {
