@@ -16,3 +16,10 @@
 .news-view .network-news article { padding: 14px 16px; }
 .news-view .network-news p { font-size: 14px; }
 .news-new { margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger-soft); font-size: 10.5px; font-weight: 600; letter-spacing: .04em; vertical-align: 2px; }
+
+/* Noticias es una página propia, como Cuenta: sin las pestañas de
+   configuración (Biblioteca, Rendimiento, Ajustes…), solo «← Inicio». */
+body[data-view="news"] .view-tabs,
+body[data-view="news"] .page-header { display: none; }
+body[data-view="news"] #notice { margin-top: 6px; }
+[data-view-panel="news"] .news-view { margin-top: 8px; }
