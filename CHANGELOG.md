@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+- Discord Rich Presence activado: con **Ajustes › Discord Rich Presence** encendido, Discord muestra «Jugando a Valiand Client» con el logo, la versión de Minecraft, el modo de juego y, si quieres, el servidor.
+
 ## 1.0.1
 
 - Pantalla de bienvenida al abrir Valiand sin sesión: «Iniciar sesión con Microsoft» o jugar offline. El launcher aparece después de elegir.
