@@ -48,12 +48,12 @@ const el = <T extends HTMLElement>(selector: string) => document.querySelector<T
 const all = <T extends HTMLElement>(selector: string) => [...document.querySelectorAll<T>(selector)];
 const pageCopy: Record<ViewName, [string, string]> = {
   home: ["Inicio", "Prepara Minecraft para jugar con Aureus."],
-  instances: ["Biblioteca", "Elige una versión de Minecraft y Aureus prepara todo lo necesario."],
-  servers: ["Servidores", "Comprueba si están en línea y entra directo desde Aureus."],
-  performance: ["Rendimiento", "Ajusta el perfil y la memoria según tu equipo. Los cambios se guardan solos."],
+  instances: ["Biblioteca", ""],
+  servers: ["Servidores", ""],
+  performance: ["Rendimiento", ""],
   account: ["Cuenta", "Gestiona Microsoft, la licencia y el acceso sin conexión."],
-  settings: ["Ajustes", "Elige cómo funciona Aureus en este equipo."],
-  owner: ["Owner", "Edita tu red y publícala para tus jugadores."],
+  settings: ["Ajustes", ""],
+  owner: ["Owner", ""],
 };
 // Enlaces de la barra superior. Pega aquí la invitación de tu servidor de
 // Discord (https://discord.gg/…); mientras esté vacía, el ícono no se muestra.
@@ -146,12 +146,12 @@ async function checkForAureusUpdate(manual = false) {
   button.disabled = true;
   button.textContent = "Buscando…";
   title.textContent = "Buscando actualización…";
-  status.textContent = "Consultando el canal estable de Aureus.";
+  status.textContent = "";
   try {
     pendingUpdate = await check();
     if (!pendingUpdate) {
       title.textContent = "Aureus está actualizado";
-      status.textContent = "Tienes la versión estable más reciente.";
+      status.textContent = "";
       button.textContent = "Buscar ahora";
       globalButton.hidden = true;
       globalLabel.textContent = "";
