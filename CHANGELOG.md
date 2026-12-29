@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.10
+
+- Diseño más limpio: Ajustes, Owner y el editor de servidor se ordenan en grupos de filas, con el nombre a la izquierda y el control a la derecha. Se quitan las frases de descripción bajo los títulos en Ajustes, Biblioteca, Servidores, Rendimiento y Owner.
+- Owner: un solo color para toda la red. Se elige en Tu red y lo usan todos los servidores; ya no hay color por servidor.
+- Owner: nuevo selector de color con paleta y código hex. El de macOS no guardaba el color elegido.
+- Owner: la búsqueda de mods de Modrinth muestra el ícono de cada mod.
+- Los colores del launcher salen de un solo archivo de tema.
+
 ## 0.4.9
 
 - Cuenta más simple: una sola línea de estado en lugar del panel «Estado de acceso». El botón para volver a iniciar sesión solo aparece, como «Reconectar», si la sesión caduca.
