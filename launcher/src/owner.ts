@@ -3,6 +3,7 @@
 // nunca se maneja la clave privada.
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { confirmAction } from "./dialogs";
 
 type OwnerStatus = { connected: boolean; login: string | null; repository: string | null; error: string | null };
 type OwnerFile = { path: string; size: number };
@@ -883,8 +884,8 @@ function renderEditor() {
     newsEditor(config.news, renderEditor));
 
   const danger = group("Zona de peligro", null, row("Eliminar servidor",
-    button("Eliminar", "danger", () => {
-      if (!window.confirm(`¿Quitar ${config.name || "este servidor"} de tu red? Se aplica al publicar.`)) return;
+    button("Eliminar", "danger", async () => {
+      if (!(await confirmAction(`¿Quitar ${config.name || "este servidor"} de tu red? Se aplica al publicar.`, "Quitar", true))) return;
       if (original?.servers.some(item => item.id === id)) deleted.add(id);
       for (const path of [...uploads.keys()]) if (path.startsWith(`servers/${id}/`)) uploads.delete(path);
       for (const path of [...removed]) if (path.startsWith(`servers/${id}/`)) removed.delete(path);

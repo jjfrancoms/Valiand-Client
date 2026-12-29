@@ -17,7 +17,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{Emitter, Manager, State};
-pub mod benchmarks;
 pub mod content;
 pub mod discord;
 pub mod java_settings;
@@ -1387,6 +1386,21 @@ fn save_instance(instance: GameInstance) -> Result<GameInstance, String> {
     Ok(instance)
 }
 
+/// Guarda un texto exportado (por ejemplo el diagnóstico) en la ruta que el
+/// usuario eligió en el selector del sistema. Solo escribe archivos .txt.
+#[tauri::command]
+fn write_text_export(path: String, contents: String) -> Result<(), String> {
+    let path = PathBuf::from(path);
+    let is_txt = path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("txt"));
+    if !is_txt {
+        return Err("Solo se pueden guardar archivos .txt".into());
+    }
+    fs::write(&path, contents).map_err(|error| error.to_string())
+}
+
 #[tauri::command]
 fn collect_diagnostics() -> Result<DiagnosticsReport, String> {
     let minecraft = minecraft_directory().ok_or("No se pudo localizar Minecraft")?;
@@ -2230,6 +2244,7 @@ pub fn run() {
         .manage(AuthState::default())
         .manage(RuntimeState::default())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             launcher_status,
             version_catalog,
@@ -2240,6 +2255,7 @@ pub fn run() {
             list_instances,
             save_instance,
             collect_diagnostics,
+            write_text_export,
             launch_selected_minecraft,
             cancel_launch,
             kill_minecraft,
@@ -2256,10 +2272,6 @@ pub fn run() {
             servers::ping_server,
             discord::discord_status,
             discord::save_discord_settings,
-            benchmarks::list_benchmarks,
-            benchmarks::record_benchmark,
-            benchmarks::compare_benchmarks,
-            benchmarks::delete_benchmark,
             modes::list_game_modes,
             modes::save_game_mode,
             modes::apply_game_mode,

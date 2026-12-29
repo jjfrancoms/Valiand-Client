@@ -6,6 +6,10 @@
 - Es una app nueva para el sistema: hay que instalarla a mano desde la página de descargas. Aureus 0.4.11 avisa y lleva a esa página. Después de instalar Valiand se puede desinstalar Aureus.
 - La primera vez que se abre, Valiand mueve la carpeta de datos de Aureus (instancias, mundos y ajustes del launcher) a la suya. Hay que volver a iniciar sesión con Microsoft y, si eres owner, volver a conectar GitHub.
 - Al preparar una instancia que viene de Aureus se quita el mod antiguo para que no se cargue junto al de Valiand.
+- Importar perfil o instancia abre el selector de archivos del sistema en lugar de pedir la ruta a mano. Las confirmaciones usan cuadros propios del launcher y ya no salen con el título «tauri.localhost dice».
+- Diagnóstico: botones para exportar el resultado a un archivo .txt y para limpiarlo.
+- Los avisos de arriba se cierran con la ×. Los de éxito se ocultan solos a los 4 s y los informativos a los 9 s; los errores y los que piden una acción se quedan hasta cerrarlos.
+- Se quita «Comparar mediciones» de Rendimiento. «Última partida» sigue igual.
 
 ## 0.4.11
 

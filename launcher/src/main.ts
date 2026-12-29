@@ -1,4 +1,5 @@
-import { createIcons, Activity, AppWindow, ArrowLeft, CloudDownload, Coffee, Copy, Cpu, Crown, Download, FileSearch, FlaskConical, FolderOpen, Gamepad2, Gauge, GitCompare, ImagePlus, Info, Library, ListChecks, Lock, LogIn, LogOut, MemoryStick, Newspaper, Package, PackageSearch, PanelTop, Power, Puzzle, RefreshCw, ScrollText, Server, Settings, Settings2, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Type, UserPlus, UserRound, Wrench, X } from "lucide";
+import { createIcons, Activity, AppWindow, ArrowLeft, CloudDownload, Coffee, Copy, Cpu, Crown, Download, FileSearch, FlaskConical, FolderOpen, Gamepad2, Gauge, ImagePlus, Info, Library, ListChecks, Lock, LogIn, LogOut, MemoryStick, Newspaper, Package, PackageSearch, PanelTop, Power, Puzzle, RefreshCw, ScrollText, Server, Settings, Settings2, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Type, UserPlus, UserRound, Wrench, X } from "lucide";
+import { askText, confirmAction, pickFile, saveFile } from "./dialogs";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { getVersion } from "@tauri-apps/api/app";
@@ -33,8 +34,6 @@ type SavedServer = { id: string; name: string; address: string };
 type ServerStatus = { online: boolean; latencyMs: number | null; version: string; playersOnline: number; playersMax: number; motd: string; favicon: string | null; error: string | null };
 type GameMode = { id: string; label: string; description: string; customized: boolean; keybindCount: number; active: boolean };
 type DiscordStatus = { available: boolean; enabled: boolean; showServer: boolean };
-type BenchmarkEntry = { id: string; label: string; measuredAt: number; averageFps: number; onePercentLow: number; memoryUsedMb: number; samples: number; memoryMb: number; enabledMods: number; mode: string | null; profile: string };
-type BenchmarkComparison = { fpsDelta: number; fpsPercent: number; lowDelta: number; lowPercent: number; memoryDelta: number; verdict: string; warnings: string[]; changes: string[] };
 type JavaPreset = { id: string; label: string; memoryMb: number; jvmArgs: string[]; description: string };
 type LogFile = { id: string; label: string; kind: string; modified: number; size: number };
 type LogContent = { id: string; label: string; text: string; truncated: boolean; size: number };
@@ -380,8 +379,22 @@ async function showSkinModel(png: Blob, slim: boolean | undefined, stillWanted: 
 
 type NoticeAction = { label: string; run: () => unknown };
 
+// Los avisos se cierran con la ×. Además se ocultan solos según lo importantes
+// que sean: los de éxito enseguida, los informativos un poco después. Los
+// errores y los que piden una acción se quedan hasta que se cierran.
+const NOTICE_TIMEOUT_MS = { success: 4000, neutral: 9000 } as const;
+let noticeTimer = 0;
+
+function hideNotice() {
+  window.clearTimeout(noticeTimer);
+  el("#notice").hidden = true;
+}
+
 function showNotice(message: string, tone: "neutral" | "success" | "error" = "neutral", action?: NoticeAction) {
   const notice = el("#notice");
+  window.clearTimeout(noticeTimer);
+  notice.hidden = false;
+  if (tone !== "error" && !action) noticeTimer = window.setTimeout(hideNotice, NOTICE_TIMEOUT_MS[tone]);
   const button = el<HTMLButtonElement>("#notice-action");
   el("#notice-text").textContent = message;
   notice.dataset.tone = tone;
@@ -1235,7 +1248,7 @@ async function refreshServers(ping = true) {
       join.addEventListener("click", () => { pendingServer = server; void requestMinecraftLaunch(); });
       const remove = Object.assign(document.createElement("button"), { className: "secondary danger-action", textContent: "Quitar" });
       remove.addEventListener("click", async () => {
-        if (!window.confirm(`¿Quitar ${server.name} de la lista?`)) return;
+        if (!(await confirmAction(`¿Quitar ${server.name} de la lista?`, "Quitar", true))) return;
         try { await invoke("remove_server", { id: server.id }); await refreshServers(false); }
         catch (error) { showNotice(String(error), "error"); }
       });
@@ -1290,7 +1303,7 @@ async function refreshGameModes() {
       const save = Object.assign(document.createElement("button"), { className: "secondary", textContent: "Guardar actual" });
       save.addEventListener("click", async () => {
         if (await gameIsRunning()) return;
-        if (mode.customized && !window.confirm(`¿Reemplazar lo guardado en ${mode.label} con el HUD y keybinds actuales?`)) return;
+        if (mode.customized && !(await confirmAction(`¿Reemplazar lo guardado en ${mode.label} con el HUD y keybinds actuales?`))) return;
         try { showNotice(await invoke<string>("save_game_mode", { instanceId: selectedInstanceId, mode: mode.id }), "success"); await refreshGameModes(); }
         catch (error) { showNotice(String(error), "error"); }
       });
@@ -1322,46 +1335,6 @@ async function setupDiscordSettings() {
   server.addEventListener("change", save);
 }
 
-async function refreshBenchmarks() {
-  try {
-    const entries = await invoke<BenchmarkEntry[]>("list_benchmarks", { instanceId: selectedInstanceId });
-    const options = () => entries.map(entry => Object.assign(document.createElement("option"), {
-      value: entry.id,
-      textContent: `${entry.label} · ${entry.averageFps} FPS · 1% low ${entry.onePercentLow} · ${new Date(entry.measuredAt).toLocaleString()}`,
-    }));
-    el<HTMLSelectElement>("#benchmark-before").replaceChildren(...options());
-    el<HTMLSelectElement>("#benchmark-after").replaceChildren(...options());
-    if (entries.length >= 2) {
-      el<HTMLSelectElement>("#benchmark-before").value = entries[entries.length - 2].id;
-      el<HTMLSelectElement>("#benchmark-after").value = entries[entries.length - 1].id;
-    }
-    el<HTMLButtonElement>("#compare-benchmark").disabled = entries.length < 2;
-  } catch (error) { console.warn("No se pudieron leer las mediciones", error); }
-}
-
-function signed(value: number, suffix = "") {
-  return `${value >= 0 ? "+" : ""}${value}${suffix}`;
-}
-
-async function compareBenchmarks() {
-  const output = el("#benchmark-comparison");
-  try {
-    const result = await invoke<BenchmarkComparison>("compare_benchmarks", {
-      instanceId: selectedInstanceId,
-      beforeId: el<HTMLSelectElement>("#benchmark-before").value,
-      afterId: el<HTMLSelectElement>("#benchmark-after").value,
-    });
-    const title = Object.assign(document.createElement("strong"), { textContent: result.verdict });
-    const numbers = Object.assign(document.createElement("p"), {
-      textContent: `${signed(result.fpsDelta)} FPS (${signed(result.fpsPercent, " %")}) · 1% low ${signed(result.lowDelta)} (${signed(result.lowPercent, " %")}) · RAM ${signed(result.memoryDelta, " MB")}`,
-    });
-    const changes = document.createElement("ul");
-    changes.append(...(result.changes.length ? result.changes : ["No cambió la RAM, Java, los mods activos, el modo ni el perfil"]).map(text => Object.assign(document.createElement("li"), { textContent: text })));
-    const warnings = document.createElement("ul");
-    warnings.append(...result.warnings.map(text => Object.assign(document.createElement("li"), { textContent: text })));
-    output.replaceChildren(title, numbers, changes, warnings);
-  } catch (error) { output.textContent = String(error); }
-}
 
 async function refreshLogList(preferred?: string) {
   const selector = el<HTMLSelectElement>("#log-file");
@@ -1439,7 +1412,7 @@ async function showBackups() {
       copy.append(title, detail);
       const restore = document.createElement("button"); restore.className = "secondary"; restore.textContent = "Restaurar";
       restore.addEventListener("click", async () => {
-        if (!window.confirm("Valiand respaldará el estado actual y restaurará esta copia. ¿Continuar?")) return;
+        if (!(await confirmAction("Valiand respaldará el estado actual y restaurará esta copia. ¿Continuar?"))) return;
         restore.disabled = true;
         try { showNotice(await invoke<string>("restore_instance_backup", { instanceId: selectedInstanceId, backupPath: backup.path }), "success"); }
         catch (error) { showNotice(`No se pudo restaurar: ${String(error)}`, "error"); }
@@ -1528,7 +1501,6 @@ async function refreshManagedInstances(preferred?: string) {
     : `Se crea al preparar Minecraft ${selectedMinecraftVersion}.`;
   showJavaSettings();
   void refreshGameModes();
-  void refreshBenchmarks();
   void refreshLogList();
   if (activeInstance) {
     el("#instance-name").textContent = activeInstance.name;
@@ -1805,7 +1777,7 @@ async function refreshAccounts() {
       }
       const remove = document.createElement("button"); remove.className = "secondary danger-action"; remove.textContent = "Quitar";
       remove.addEventListener("click", async () => {
-        if (!window.confirm(`¿Quitar ${account.username} de este equipo? Se borrarán sus credenciales guardadas.`)) return;
+        if (!(await confirmAction(`¿Quitar ${account.username} de este equipo? Se borrarán sus credenciales guardadas.`, "Quitar", true))) return;
         try {
           showNotice(await invoke<string>("remove_minecraft_account", { uuid: account.uuid }), "success");
           if (account.active) clearMinecraftSession();
@@ -1873,7 +1845,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   // services may fail, but they must never leave the launcher unresponsive.
   all(".nav-item, .rail-btn[data-view]").forEach(button => button.addEventListener("click", () => switchView(button.dataset.view as ViewName)));
   createIcons({
-    icons: { Activity, AppWindow, ArrowLeft, CloudDownload, Coffee, Copy, Cpu, Crown, Download, FileSearch, FlaskConical, FolderOpen, Gamepad2, Gauge, GitCompare, ImagePlus, Info, Library, ListChecks, Lock, LogIn, LogOut, MemoryStick, Newspaper, Package, PackageSearch, PanelTop, Power, Puzzle, RefreshCw, ScrollText, Server, Settings, Settings2, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Type, UserPlus, UserRound, Wrench, X },
+    icons: { Activity, AppWindow, ArrowLeft, CloudDownload, Coffee, Copy, Cpu, Crown, Download, FileSearch, FlaskConical, FolderOpen, Gamepad2, Gauge, ImagePlus, Info, Library, ListChecks, Lock, LogIn, LogOut, MemoryStick, Newspaper, Package, PackageSearch, PanelTop, Power, Puzzle, RefreshCw, ScrollText, Server, Settings, Settings2, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Type, UserPlus, UserRound, Wrench, X },
     attrs: { width: "20", height: "20", "stroke-width": "1.75", class: "icon" }
   });
   renderBrandIcons();
@@ -1920,7 +1892,7 @@ window.addEventListener("DOMContentLoaded", async () => {
         rollback.addEventListener("click", async () => {
           const backups = await invoke<BackupEntry[]>("list_instance_backups", { instanceId: selectedInstanceId });
           if (!backups[0]) return showNotice("No existe un respaldo anterior.", "neutral");
-          if (!window.confirm("Se restaurará el respaldo más reciente y se conservará el estado actual. ¿Continuar?")) return;
+          if (!(await confirmAction("Se restaurará el respaldo más reciente y se conservará el estado actual. ¿Continuar?"))) return;
           showNotice(await invoke<string>("restore_instance_backup", { instanceId: selectedInstanceId, backupPath: backups[0].path }), "success");
         });
         actions.append(safe, rollback); panel.append(actions);
@@ -1946,16 +1918,6 @@ window.addEventListener("DOMContentLoaded", async () => {
   el("#ping-all-servers").addEventListener("click", () => void refreshServers());
   void refreshServers();
   void setupDiscordSettings();
-  el<HTMLFormElement>("#benchmark-form").addEventListener("submit", async event => {
-    event.preventDefault();
-    try {
-      const entry = await invoke<BenchmarkEntry>("record_benchmark", { instanceId: selectedInstanceId, label: el<HTMLInputElement>("#benchmark-label").value });
-      el<HTMLInputElement>("#benchmark-label").value = "";
-      showNotice(`Medición guardada: ${entry.averageFps} FPS, 1% low ${entry.onePercentLow}.`, "success");
-      await refreshBenchmarks();
-    } catch (error) { showNotice(String(error), "error"); }
-  });
-  el("#compare-benchmark").addEventListener("click", compareBenchmarks);
   el("#jvm-args").addEventListener("change", () => void saveJavaSettings());
   void loadJavaPresets();
   el("#refresh-logs").addEventListener("click", () => void refreshLogList(el<HTMLSelectElement>("#log-file").value));
@@ -2007,7 +1969,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     catch (error) { showNotice(`No se pudo exportar el perfil: ${String(error)}`, "error"); }
   });
   el("#import-profile").addEventListener("click", async () => {
-    const profilePath = window.prompt("Ruta del archivo .valiandprofile")?.trim(); if (!profilePath) return;
+    const profilePath = await pickFile("Perfil de Valiand", "valiandprofile"); if (!profilePath) return;
     try { await invoke<ManagedInstance>("import_profile", { instanceId: selectedInstanceId, profilePath }); showNotice("Perfil importado. El estado anterior quedó respaldado.", "success"); await refresh(); }
     catch (error) { showNotice(`No se pudo importar el perfil: ${String(error)}`, "error"); }
   });
@@ -2033,9 +1995,9 @@ window.addEventListener("DOMContentLoaded", async () => {
       selector.disabled = false;
     }
   });
-  el("#duplicate-instance").addEventListener("click", async () => { const name = window.prompt("Nombre de la copia", `Copia de ${selectedInstanceId}`)?.trim(); if (!name) return; const id = `${selectedMinecraftVersion}-${Date.now()}`; try { await invoke("duplicate_managed_instance", { sourceId:selectedInstanceId, newId:id, newName:name }); await refreshManagedInstances(id); selectedInstanceId = id; await invoke("select_managed_instance", { id }); showNotice("Instancia duplicada y seleccionada.", "success"); } catch (error) { showNotice(String(error), "error"); } });
-  el("#import-instance").addEventListener("click", async () => { const archivePath = window.prompt("Ruta del archivo .valiandpack")?.trim(); if (!archivePath) return; const id = `${selectedMinecraftVersion}-import-${Date.now()}`; try { await invoke("import_instance", { archivePath, newId:id, version:selectedMinecraftVersion }); await refreshManagedInstances(id); selectedInstanceId = id; await invoke("select_managed_instance", { id }); showNotice("Paquete importado y aislado correctamente.", "success"); } catch (error) { showNotice(String(error), "error"); } });
-  el("#delete-instance").addEventListener("click", async () => { if (!selectedInstanceId || !window.confirm(`¿Eliminar ${selectedInstanceId} y sus archivos?`)) return; try { await invoke("delete_managed_instance", { id:selectedInstanceId, deleteFiles:true }); await invoke("select_version", { version:selectedMinecraftVersion }); selectedInstanceId = selectedMinecraftVersion; await refreshManagedInstances(); showNotice("Instancia eliminada.", "success"); } catch (error) { showNotice(String(error), "error"); } });
+  el("#duplicate-instance").addEventListener("click", async () => { const name = await askText("Nombre de la copia", `Copia de ${selectedInstanceId}`); if (!name) return; const id = `${selectedMinecraftVersion}-${Date.now()}`; try { await invoke("duplicate_managed_instance", { sourceId:selectedInstanceId, newId:id, newName:name }); await refreshManagedInstances(id); selectedInstanceId = id; await invoke("select_managed_instance", { id }); showNotice("Instancia duplicada y seleccionada.", "success"); } catch (error) { showNotice(String(error), "error"); } });
+  el("#import-instance").addEventListener("click", async () => { const archivePath = await pickFile("Instancia de Valiand", "valiandpack"); if (!archivePath) return; const id = `${selectedMinecraftVersion}-import-${Date.now()}`; try { await invoke("import_instance", { archivePath, newId:id, version:selectedMinecraftVersion }); await refreshManagedInstances(id); selectedInstanceId = id; await invoke("select_managed_instance", { id }); showNotice("Paquete importado y aislado correctamente.", "success"); } catch (error) { showNotice(String(error), "error"); } });
+  el("#delete-instance").addEventListener("click", async () => { if (!selectedInstanceId || !(await confirmAction(`¿Eliminar ${selectedInstanceId} y sus archivos?`, "Eliminar", true))) return; try { await invoke("delete_managed_instance", { id:selectedInstanceId, deleteFiles:true }); await invoke("select_version", { version:selectedMinecraftVersion }); selectedInstanceId = selectedMinecraftVersion; await refreshManagedInstances(); showNotice("Instancia eliminada.", "success"); } catch (error) { showNotice(String(error), "error"); } });
   void refreshAccounts();
   void listen<LaunchProgress>("network-prefetch", event => {
     if (networkPrefetch && prefetchServerId) setInstallNote(prefetchServerId, `Preparando · ${event.payload.percent}%`);
@@ -2123,6 +2085,23 @@ window.addEventListener("DOMContentLoaded", async () => {
   });
   void loadVersionCatalog();
   window.setInterval(refreshRuntime, 1000);
+  el("#notice-close").addEventListener("click", hideNotice);
+  el("#clear-diagnostics").addEventListener("click", () => {
+    const output = el<HTMLPreElement>("#diagnostics-output");
+    output.textContent = "";
+    output.hidden = true;
+    el<HTMLButtonElement>("#export-diagnostics").disabled = true;
+    el<HTMLButtonElement>("#clear-diagnostics").disabled = true;
+  });
+  el("#export-diagnostics").addEventListener("click", async () => {
+    const text = el<HTMLPreElement>("#diagnostics-output").textContent ?? "";
+    if (!text) return;
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+    const path = await saveFile("Texto", "txt", `diagnostico-valiand-${stamp}.txt`);
+    if (!path) return;
+    try { await invoke("write_text_export", { path, contents: text }); showNotice(`Diagnóstico guardado en ${path}`, "success"); }
+    catch (error) { showNotice(`No se pudo guardar el diagnóstico: ${String(error)}`, "error"); }
+  });
   el("#run-diagnostics").addEventListener("click", async () => {
     showNotice("Recopilando diagnóstico local…");
     try {
@@ -2136,6 +2115,8 @@ window.addEventListener("DOMContentLoaded", async () => {
         "", "Último registro:", report.latestLogTail,
       ].join("\n");
       output.hidden = false;
+      el<HTMLButtonElement>("#export-diagnostics").disabled = false;
+      el<HTMLButtonElement>("#clear-diagnostics").disabled = false;
       showNotice("Diagnóstico completado.", "success");
     } catch (error) {
       showNotice(`Falló el diagnóstico: ${String(error)}`, "error");
