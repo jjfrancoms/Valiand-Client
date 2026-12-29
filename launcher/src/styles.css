@@ -2030,7 +2030,7 @@ body.welcome-active { overflow: hidden; }
 .settings-group-body > .setting-grid { padding: 12px; border-top: 1px solid var(--ui-line); }
 .settings-group-body > .setting-grid:first-child { border-top: 0; }
 .setting-grid-compact { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); width: 100%; }
-.setting-tile { display: flex; flex-direction: column; gap: 12px; min-height: 112px; padding: 14px; box-sizing: border-box; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-panel); transition: border-color .16s ease, background .16s ease; }
+.setting-tile { display: flex; flex-direction: column; gap: 12px; min-height: 124px; padding: 14px 14px 0; overflow: hidden; box-sizing: border-box; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-panel); transition: border-color .16s ease, background .16s ease; }
 .setting-tile[hidden], .setting-tile-sub[hidden] { display: none; }
 label.setting-tile, .setting-tile-hit { cursor: pointer; }
 .setting-tile-hit { display: flex; flex: 1; flex-direction: column; gap: 12px; }
@@ -2040,13 +2040,15 @@ label.setting-tile, .setting-tile-hit { cursor: pointer; }
 .setting-tile-icon { display: flex; flex: none; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 9px; background: color-mix(in srgb, var(--gray-19) 6%, transparent); color: var(--ui-text-2); transition: background .16s ease, color .16s ease; }
 .setting-tile-icon .icon, .setting-tile-icon svg, .setting-tile-icon .brand-icon { width: 18px; height: 18px; }
 .setting-tile strong { color: var(--ui-text); font-size: 13.5px; font-weight: 600; line-height: 1.35; }
-.setting-tile-state { margin-top: auto; color: var(--ui-text-3); font-size: 11.5px; font-weight: 500; }
+/* Franja de estado a lo ancho, abajo de la tarjeta (como en los menús de
+   mods de los clientes de Minecraft). */
+.setting-tile-state { display: block; margin: auto -14px 0; padding: 8px 14px; border-top: 1px solid var(--ui-line); background: color-mix(in srgb, var(--gray-19) 3%, transparent); color: var(--ui-text-3); font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-align: center; text-transform: uppercase; transition: background .16s ease, color .16s ease; }
 .setting-tile-state::before { content: "Desactivado"; }
 .setting-tile:has(.setting-tile-head input:checked) { border-color: color-mix(in srgb, var(--gray-19) 26%, transparent); background: var(--gray-04); }
 .setting-tile:has(.setting-tile-head input:checked) .setting-tile-icon { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success-soft); }
-.setting-tile:has(.setting-tile-head input:checked) .setting-tile-state { color: var(--success-soft); }
+.setting-tile:has(.setting-tile-head input:checked) .setting-tile-state { border-top-color: color-mix(in srgb, var(--success) 30%, transparent); background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success-soft); }
 .setting-tile:has(.setting-tile-head input:checked) .setting-tile-state::before { content: "Activado"; }
 .setting-tile-sub { display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--ui-line); color: var(--ui-text-2); font-size: 12.5px; cursor: pointer; }
 .setting-tile-sub span { flex: 1; }
-.card-wide > .setting-grid-compact .setting-tile { min-height: 96px; }
-@media (prefers-reduced-motion: reduce) { .setting-tile, .setting-tile-icon { transition: none; } }
+.card-wide > .setting-grid-compact .setting-tile { min-height: 108px; }
+@media (prefers-reduced-motion: reduce) { .setting-tile, .setting-tile-icon, .setting-tile-state { transition: none; } }

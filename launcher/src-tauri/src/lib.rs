@@ -21,6 +21,7 @@ pub mod content;
 pub mod discord;
 pub mod java_settings;
 pub mod logs;
+pub mod migration;
 pub mod modes;
 pub mod network;
 pub mod owner;
@@ -771,16 +772,8 @@ fn remove_legacy_mod(mods: &Path) {
 }
 
 fn valiand_data_directory() -> Result<PathBuf, String> {
-    let base = dirs::config_dir().ok_or("No se pudo localizar la carpeta de configuración")?;
-    let path = base.join("Valiand Client");
-    // Antes el launcher se llamaba Aureus: la primera vez se mueve su carpeta
-    // para conservar instancias, mundos y ajustes.
-    let legacy = base.join("Aureus Launcher");
-    if !path.exists() && legacy.is_dir() {
-        let _ = fs::rename(&legacy, &path);
-    }
-    fs::create_dir_all(&path).map_err(|error| error.to_string())?;
-    Ok(path)
+    // Incluye el traslado desde Aureus Launcher (ver migration.rs).
+    migration::data_dir()
 }
 
 fn instances_path() -> Result<PathBuf, String> {
