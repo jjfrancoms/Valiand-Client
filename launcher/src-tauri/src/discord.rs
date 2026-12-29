@@ -130,6 +130,10 @@ pub fn activity_payload(info: &PresenceInfo, show_server: bool, pid: u32) -> ser
                 "details": details,
                 "state": state,
                 "timestamps": { "start": info.started_at },
+                // «logo» es el nombre de la imagen subida en Rich Presence ›
+                // Art Assets de la aplicación de Discord. Si no existe, Discord
+                // muestra la actividad sin imagen.
+                "assets": { "large_image": "logo", "large_text": "Valiand Client" },
                 "instance": false
             }
         },
@@ -261,6 +265,7 @@ mod tests {
         let shown = activity_payload(&info(Some("play.example.org")), true, 7);
         assert_eq!(shown["args"]["activity"]["state"], "En play.example.org");
         assert_eq!(shown["args"]["activity"]["details"], "Minecraft 1.21.11 · Bedwars");
+        assert_eq!(shown["args"]["activity"]["assets"]["large_image"], "logo");
         assert_eq!(shown["args"]["pid"], 7);
     }
 
