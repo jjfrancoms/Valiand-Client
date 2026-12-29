@@ -1,6 +1,6 @@
 # Changelog
 
-## Sin publicar
+## 1.0.4
 
 - **Cada acción tiene su propia vista:** Verificar, Ver copias, Analizar el último cierre, Diagnóstico, Registros y «Mods, packs y shaders» ya no se despliegan debajo de las herramientas ni te llevan hacia abajo. Cada una abre su pantalla con «← Biblioteca» (o Esc) y muestra ahí su resultado o su error. Si Minecraft se cierra con un error, el aviso ofrece «Ver registros».
 - **Botones de Discord desde Owner:** en Owner › Tu red › Discord eliges la invitación de tu servidor y hasta dos botones (por ejemplo «Unirse al Discord» y «Tienda») que salen en la actividad de tus jugadores. El ícono de Discord del launcher usa esa invitación.
