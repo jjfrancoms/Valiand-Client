@@ -8,7 +8,7 @@ import type { ViewName } from "./types";
 import { state } from "./state";
 import { all, el } from "./dom";
 import { setupNotice, showNotice, showToast } from "./notice";
-import { pageCopy, renderBrandIcons, setupRailMenus, switchView } from "./views";
+import { pageCopy, renderBrandIcons, setupRailMenus, setupSubviews, switchView } from "./views";
 import { checkForValiandUpdate, setupUpdater } from "./updater";
 import { displayBackground, loadAsset, setupHomeMedia, startHomePreview } from "./home-media";
 import { displaySkin, setupSkin } from "./skin-ui";
@@ -67,6 +67,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   localStorage.removeItem("valiand.sidebarCollapsed");
 
   setupNotice();
+  setupSubviews();
   setupInstances();
   setupLaunch();
   setupLibraryTools();
@@ -98,6 +99,6 @@ window.addEventListener("DOMContentLoaded", async () => {
   if (localStorage.getItem("valiand.updateCheck") !== "false") void checkForValiandUpdate();
 
   const savedView = (localStorage.getItem("valiand.view") as ViewName | null) ?? "home";
-  switchView(pageCopy[savedView] ? savedView : "home");
+  switchView(savedView in pageCopy ? savedView : "home");
   await refresh();
 });

@@ -31,4 +31,7 @@ export type NewsItem = { title: string; body: string; date: string };
 export type NetworkServer = { id: string; instanceId: string; name: string; description: string; address: string; minecraft: string; accent: string | null; logo: string | null; background: string | null; news: NewsItem[]; fileCount: number; synced: boolean; mapUrl?: string | null };
 export type NetworkOverview = { configured: boolean; fromCache: boolean; error: string | null; name: string; accent: string | null; logo: string | null; background: string | null; news: NewsItem[]; servers: NetworkServer[] };
 export type NetworkSyncResult = { instanceId: string; name: string; address: string; minecraft: string; downloaded: number; unchanged: number; removed: number; disabled: string[]; memoryMb: number; memoryWarning: string | null };
-export type ViewName = "home" | "instances" | "servers" | "performance" | "account" | "settings" | "owner";
+export type SectionName = "home" | "instances" | "servers" | "performance" | "account" | "settings" | "owner";
+/** Vistas propias de una acción (se abren desde una sección y vuelven a ella). */
+export type SubviewName = "content" | "verify" | "backups" | "crash" | "diagnostics" | "logs";
+export type ViewName = SectionName | SubviewName;

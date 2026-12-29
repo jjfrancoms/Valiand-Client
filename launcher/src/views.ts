@@ -2,13 +2,13 @@
 
 import { siDiscord, siGithub } from "simple-icons";
 import { loadOwnerPanel } from "./owner";
-import type { ViewName } from "./types";
+import type { SectionName, SubviewName, ViewName } from "./types";
 import { logoutAccount } from "./accounts";
 import { all, el } from "./dom";
 import { endHomePreview, homePreview, syncBackgroundPlayback } from "./home-media";
 import { detectHardware } from "./performance";
 
-export const pageCopy: Record<ViewName, [string, string]> = {
+export const pageCopy: Record<SectionName, [string, string]> = {
   home: ["Inicio", "Prepara Minecraft para jugar con Valiand."],
   instances: ["Biblioteca", ""],
   servers: ["Servidores", ""],
@@ -26,24 +26,61 @@ export const GITHUB_REPOSITORY_URL = "https://github.com/jjfrancoms/Valiand-Clie
 
 export const isDiscordInvite = (url: string) => /^https:\/\/(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]+\/?$/.test(url);
 
+// Cada vista propia pertenece a una sección: su pestaña sigue marcada y
+// «Volver» regresa a ella.
+export const subviewParent: Record<SubviewName, SectionName> = {
+  content: "instances",
+  verify: "instances",
+  backups: "instances",
+  crash: "instances",
+  diagnostics: "instances",
+  logs: "instances",
+};
+
+export const sectionOf = (view: ViewName): SectionName =>
+  view in subviewParent ? subviewParent[view as SubviewName] : view as SectionName;
+
 export function switchView(view: ViewName) {
+  const section = sectionOf(view);
   // Salir de Inicio termina la vista previa de la red y devuelve lo de antes.
-  if (homePreview && view !== "home") endHomePreview();
+  if (homePreview && section !== "home") endHomePreview();
   all(".nav-item, .rail-btn[data-view]").forEach(button => {
-    const active = button.dataset.view === view;
+    const active = button.dataset.view === section;
     button.classList.toggle("active", active);
     button.setAttribute("aria-current", active ? "page" : "false");
   });
   all(".view").forEach(panel => panel.classList.toggle("active", panel.dataset.viewPanel === view));
-  el("#page-title").textContent = pageCopy[view][0];
-  el("#page-description").textContent = pageCopy[view][1];
-  localStorage.setItem("valiand.view", view);
-  document.body.classList.toggle("home-active", view === "home");
-  document.body.dataset.view = view;
+  el("#page-title").textContent = pageCopy[section][0];
+  el("#page-description").textContent = pageCopy[section][1];
+  // Al volver a abrir el launcher se entra a la sección, no a una vista propia.
+  localStorage.setItem("valiand.view", section);
+  document.body.classList.toggle("home-active", section === "home");
+  document.body.dataset.view = section;
+  if (section === view) delete document.body.dataset.subview;
+  else document.body.dataset.subview = view;
   syncBackgroundPlayback();
   document.querySelector("main")?.scrollTo({ top: 0, behavior: "smooth" });
   if (view === "owner") void loadOwnerPanel();
   if (view === "performance") void detectHardware();
+}
+
+/** Abre la vista propia de una acción y luego la llena. Los botones
+ * «Volver» (data-back-view) regresan a la sección. */
+export function openSubview(view: SubviewName, fill: () => unknown) {
+  switchView(view);
+  el<HTMLElement>(`[data-view-panel="${view}"] .subview-back`).focus({ preventScroll: true });
+  return fill();
+}
+
+export function setupSubviews() {
+  all<HTMLButtonElement>("[data-back-view]").forEach(button =>
+    button.addEventListener("click", () => switchView(button.dataset.backView as ViewName)));
+  // Esc también vuelve, salvo que haya un diálogo abierto encima.
+  document.addEventListener("keydown", event => {
+    const subview = document.body.dataset.subview as SubviewName | undefined;
+    if (event.key !== "Escape" || !subview || document.querySelector("dialog[open]")) return;
+    switchView(subviewParent[subview]);
+  });
 }
 
 // Logos de marca (Simple Icons, CC0) para Discord y GitHub.

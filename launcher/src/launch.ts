@@ -12,7 +12,7 @@ import { refreshLogList } from "./library-tools";
 import { networkModeActive, playNetworkServer, preferredNetworkServer } from "./network-ui";
 import { showNotice, showToast } from "./notice";
 
-import { switchView } from "./views";
+import { openSubview, switchView } from "./views";
 
 export let launchRequestInProgress = false;
 
@@ -260,9 +260,10 @@ export function setupLaunch() {
     const successful = event.payload.includes("correctamente");
     showToast(event.payload, successful ? "success" : "error");
     if (!successful) {
-      showNotice(`${event.payload}. Revisa el registro en Biblioteca → Herramientas avanzadas.`, "error");
-      el<HTMLDetailsElement>("#library-tools").open = true;
-      void refreshLogList();
+      showNotice(`${event.payload}.`, "error", {
+        label: "Ver registros",
+        run: () => openSubview("logs", () => refreshLogList()),
+      });
     }
     el<HTMLButtonElement>("#kill-game").hidden = true;
     el<HTMLButtonElement>("#kill-game").disabled = false;

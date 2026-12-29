@@ -1,0 +1,28 @@
+/* Vistas propias de una acción (verificar, copias, último cierre, diagnóstico,
+   registros y contenido): cabecera con «← Sección» y el resultado debajo, sin
+   desplegarse dentro de otra pantalla. */
+
+.subview-head { display: flex; align-items: center; gap: 14px; margin: 4px 0 14px; }
+.subview-back { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 6px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-sm); background: transparent; color: var(--ui-text-2); font-size: 12.5px; cursor: pointer; }
+.subview-back:hover, .subview-back:focus-visible { border-color: var(--ui-line-strong); color: var(--ui-text); outline: none; }
+.subview-back .icon { width: 16px; height: 16px; }
+.subview-title { display: grid; gap: 2px; min-width: 0; }
+.subview-title h2 { margin: 0; color: var(--ui-text); font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+
+.panel.card.subview-body { display: grid; gap: 12px; max-width: 920px; padding: 18px 20px; }
+.subview-body > .card-body { padding: 0; }
+.subview-body h3 { margin: 0; }
+.subview-body > p { margin: 0; color: var(--ui-text-2); }
+.subview-body > .actions { margin-top: 2px; }
+.subview-body > button { justify-self: start; }
+.subview-body .diagnostics-output, .subview-body .log-output { max-height: min(60vh, 560px); }
+
+/* Resultado dentro de una fila o de una vista: el mismo lenguaje que .tile-status. */
+.row-status { grid-column: 1 / -1; color: var(--ui-text-2); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.row-status:empty { display: none; }
+.row-status[data-kind="busy"], .info-meta[data-kind="busy"] { color: var(--ui-text-3); }
+.row-status[data-kind="ok"] { color: var(--success-soft); }
+.row-status[data-kind="error"], .info-meta[data-kind="error"], .error-copy { color: var(--danger-soft); }
+.subview-body .content-entry { flex-wrap: wrap; }
+.subview-body .content-entry > .row-status { flex-basis: 100%; }
+.subview-body > .info-panel { padding: 0; border: 0; background: none; }
