@@ -10,6 +10,7 @@
 - Diagnóstico: botones para exportar el resultado a un archivo .txt y para limpiarlo.
 - Los avisos de arriba se cierran con la ×. Los de éxito se ocultan solos a los 4 s y los informativos a los 9 s; los errores y los que piden una acción se quedan hasta cerrarlos.
 - Se quita «Comparar mediciones» de Rendimiento. «Última partida» sigue igual.
+- Se bloquean los atajos de navegador que no sirven en un launcher: Ctrl+P ya no abre «Imprimir», y tampoco funcionan guardar página, ver código, buscar ni recargar. El menú del botón derecho solo aparece en los campos de texto.
 
 ## 0.4.11
 

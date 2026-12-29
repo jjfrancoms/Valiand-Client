@@ -1840,6 +1840,24 @@ function updateProfile(profile: string, apply = false) {
   }
 }
 
+// La ventana es un navegador por dentro (WebView2 en Windows, WebKit en macOS).
+// Se bloquean sus atajos que no tienen sentido en un launcher: imprimir,
+// guardar la página, ver el código, buscar y recargar (que perdería el estado).
+// En desarrollo (servidor de Vite en el puerto 1420) se deja recargar.
+const BLOCKED_SHORTCUTS = new Set(["p", "s", "u", "f", "g", "j", "o"]);
+document.addEventListener("keydown", event => {
+  const key = event.key.toLowerCase();
+  const mod = event.ctrlKey || event.metaKey;
+  const reload = key === "f5" || (mod && key === "r");
+  if ((mod && BLOCKED_SHORTCUTS.has(key)) || (reload && location.port !== "1420")) event.preventDefault();
+}, { capture: true });
+// Sin el menú del botón derecho del navegador (Imprimir, Recargar…), salvo en
+// los campos de texto, donde sirve para copiar y pegar.
+document.addEventListener("contextmenu", event => {
+  const target = event.target as HTMLElement | null;
+  if (!target?.closest("input, textarea, [contenteditable='true'], pre")) event.preventDefault();
+});
+
 window.addEventListener("DOMContentLoaded", async () => {
   // Bind essential navigation before any native or storage operation. Optional
   // services may fail, but they must never leave the launcher unresponsive.
