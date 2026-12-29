@@ -12,7 +12,6 @@
     { "project": "sodium", "version": "latest" }
   ],
   "branding": {
-    "accent": "#3fb68b",
     "logo": null,
     "background": null
   },

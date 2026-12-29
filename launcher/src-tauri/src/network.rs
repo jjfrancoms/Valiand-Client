@@ -1111,11 +1111,8 @@ pub async fn network_overview() -> Result<NetworkOverview, String> {
             description: server.description.clone(),
             address: server.address.clone(),
             minecraft: server.minecraft.clone(),
-            accent: server
-                .branding
-                .accent
-                .clone()
-                .or(index.branding.accent.clone()),
+            // Un solo color para toda la red: el de un servidor se ignora.
+            accent: index.branding.accent.clone(),
             logo: branding_image(&client, &server.branding.logo, BrandingKind::Logo).await,
             background: branding_image(
                 &client,

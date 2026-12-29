@@ -81,7 +81,7 @@ Los cambios sin publicar viven solo en el panel abierto: si cierras el launcher 
    | `memory` | RAM para tu modpack: `{ "recommendedMb": 6144, "minimumMb": 4096 }`. Aureus usa la recomendada en una instancia nueva, sube al mínimo a quien tenga menos y nunca pasa de la mitad de la RAM del equipo; si no alcanza, avisa al jugador |
    | `includeAureusMod` | `true` para incluir el mod de Aureus (HUD y optimización) en 1.21.11 |
    | `exclusiveMods` | `true` (recomendado): los `.jar` que el jugador añada por su cuenta se apartan a `mods-desactivados`, nunca se borran |
-   | `branding` | `accent` (color `#rrggbb`), `logo` y `background` del servidor |
+   | `branding` | `logo` y `background` del servidor. El color es uno solo para toda la red: `branding.accent` de `network.json` |
    | `news` | Noticias del servidor: `title`, `body`, `date` |
 
 3. Archivos propios:
