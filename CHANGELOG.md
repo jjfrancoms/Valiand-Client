@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.11
+
+- «Texto más grande» ya no corta el Inicio: antes la pantalla quedaba más grande que la ventana y el botón PLAY o la barra de progreso no se veían.
+
 ## 0.4.10
 
 - Diseño más limpio: Ajustes, Owner y el editor de servidor se ordenan en grupos de filas, con el nombre a la izquierda y el control a la derecha. Se quitan las frases de descripción bajo los títulos en Ajustes, Biblioteca, Servidores, Rendimiento y Owner.
