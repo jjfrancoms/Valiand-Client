@@ -1,0 +1,114 @@
+// Navegación entre secciones, menús del riel y enlaces de la barra superior.
+
+import { siDiscord, siGithub } from "simple-icons";
+import { loadOwnerPanel } from "./owner";
+import type { ViewName } from "./types";
+import { logoutAccount } from "./accounts";
+import { all, el } from "./dom";
+import { endHomePreview, homePreview, syncBackgroundPlayback } from "./home-media";
+import { detectHardware } from "./performance";
+
+export const pageCopy: Record<ViewName, [string, string]> = {
+  home: ["Inicio", "Prepara Minecraft para jugar con Valiand."],
+  instances: ["Biblioteca", ""],
+  servers: ["Servidores", ""],
+  performance: ["Rendimiento", ""],
+  account: ["Cuenta", "Gestiona Microsoft, la licencia y el acceso sin conexión."],
+  settings: ["Ajustes", ""],
+  owner: ["Owner", ""],
+};
+
+// Enlaces de la barra superior. Pega aquí la invitación de tu servidor de
+// Discord (https://discord.gg/…); mientras esté vacía, el ícono no se muestra.
+export const DISCORD_INVITE_URL = "https://discord.gg/uvfgdDteEP";
+
+export const GITHUB_REPOSITORY_URL = "https://github.com/jjfrancoms/Valiand-Client";
+
+export const isDiscordInvite = (url: string) => /^https:\/\/(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]+\/?$/.test(url);
+
+export function switchView(view: ViewName) {
+  // Salir de Inicio termina la vista previa de la red y devuelve lo de antes.
+  if (homePreview && view !== "home") endHomePreview();
+  all(".nav-item, .rail-btn[data-view]").forEach(button => {
+    const active = button.dataset.view === view;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-current", active ? "page" : "false");
+  });
+  all(".view").forEach(panel => panel.classList.toggle("active", panel.dataset.viewPanel === view));
+  el("#page-title").textContent = pageCopy[view][0];
+  el("#page-description").textContent = pageCopy[view][1];
+  localStorage.setItem("valiand.view", view);
+  document.body.classList.toggle("home-active", view === "home");
+  document.body.dataset.view = view;
+  syncBackgroundPlayback();
+  document.querySelector("main")?.scrollTo({ top: 0, behavior: "smooth" });
+  if (view === "owner") void loadOwnerPanel();
+  if (view === "performance") void detectHardware();
+}
+
+// Logos de marca (Simple Icons, CC0) para Discord y GitHub.
+export function renderBrandIcons() {
+  const brands: Record<string, { path: string }> = { discord: siDiscord, github: siGithub };
+  all("[data-brand]").forEach(slot => {
+    const brand = brands[slot.dataset.brand ?? ""];
+    if (!brand) return;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.classList.add("icon", "brand");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", brand.path);
+    svg.append(path);
+    slot.replaceWith(svg);
+  });
+}
+
+// Menús emergentes del engranaje y del avatar de la barra lateral.
+export function setupRailMenus() {
+  const menus = [
+    { trigger: el<HTMLButtonElement>("#settings-menu-button"), menu: el("#settings-menu") },
+    { trigger: el<HTMLButtonElement>("#account-menu"), menu: el("#profile-menu") }
+  ];
+  const close = (focusTrigger = false) => menus.forEach(({ trigger, menu }) => {
+    if (menu.hidden) return;
+    menu.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+    if (focusTrigger) trigger.focus();
+  });
+  const open = (trigger: HTMLButtonElement, menu: HTMLElement) => {
+    close();
+    el("#settings-menu-owner").hidden = el("#owner-nav").hidden;
+    menu.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    const rect = trigger.getBoundingClientRect();
+    menu.style.left = `${rect.right + 12}px`;
+    menu.style.top = `${Math.max(8, Math.min(rect.bottom - menu.offsetHeight, window.innerHeight - menu.offsetHeight - 8))}px`;
+    menu.querySelector<HTMLButtonElement>(".rail-menu-item:not([hidden])")?.focus();
+  };
+  menus.forEach(({ trigger, menu }) => {
+    trigger.addEventListener("click", event => {
+      event.stopPropagation();
+      if (menu.hidden) open(trigger, menu); else close();
+    });
+    menu.addEventListener("click", event => {
+      const item = (event.target as HTMLElement).closest<HTMLElement>(".rail-menu-item, .quick-accounts button");
+      if (!item) return;
+      if (item.dataset.go) switchView(item.dataset.go as ViewName);
+      close();
+    });
+    menu.addEventListener("keydown", event => {
+      const items = [...menu.querySelectorAll<HTMLButtonElement>(".rail-menu-item:not([hidden]), .quick-accounts button")];
+      const index = items.indexOf(document.activeElement as HTMLButtonElement);
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        items[(index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
+      }
+    });
+  });
+  el("#menu-logout").addEventListener("click", () => void logoutAccount());
+  document.addEventListener("click", event => {
+    if (!menus.some(({ menu }) => menu.contains(event.target as Node))) close();
+  });
+  document.addEventListener("keydown", event => { if (event.key === "Escape") close(true); });
+  window.addEventListener("resize", () => close());
+}
