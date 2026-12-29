@@ -5,6 +5,7 @@
 - **Opciones en tarjetas:** las opciones de activar y desactivar de Ajustes, Rendimiento y Owner son tarjetas en cuadrícula, con icono y una franja ACTIVADO / DESACTIVADO. Las herramientas de Biblioteca y Rendimiento también se muestran como tarjetas.
 - **Discord como un juego:** Valiand aparece en Discord desde que abres el launcher («En el launcher») y, al jugar, con la versión, la modalidad y el servidor. Ya no hay opción para activarlo; si no quieres mostrarlo, ocúltalo en Discord › Ajustes › Privacidad de la actividad. Si Discord se abre después del launcher, se conecta solo.
 - **Traslado completo desde Aureus:** si tu carpeta «Valiand Client» ya existía, ahora se traen también las instancias, mundos, copias de seguridad, versiones de Java y cuentas que se habían quedado en «Aureus Launcher», sin sobrescribir nada. También se arreglan las rutas guardadas y las sesiones, para no tener que iniciar sesión otra vez.
+- **Información separada de las acciones (Biblioteca y Rendimiento):** los datos se muestran como información (etiqueta y valor, sin botones) y cada acción es una tarjeta con un solo botón que no depende de otro. Por ejemplo, «Guardar diagnóstico» ya no exige ejecutarlo antes, y Bura y Rhenium se instalan cada uno con su botón. El resultado de cada acción, o el motivo si falla, aparece en su propia tarjeta.
 - El repositorio ahora se llama **Valiand-Client**. Los enlaces antiguos siguen funcionando.
 
 ## 1.0.2

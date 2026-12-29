@@ -2074,5 +2074,43 @@ label.setting-tile, .setting-tile-hit { cursor: pointer; }
 /* Ruta de la instancia en una sola línea; la
    ruta completa queda en el texto emergente. */
 #minecraft-path { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* «Exportar .txt» y «Limpiar» solo aparecen cuando hay un diagnóstico. */
-#export-diagnostics:disabled, #clear-diagnostics:disabled { display: none; }
+
+/* ── Información y acciones ──────────────────────────────────────────────
+   Información = datos para leer (etiqueta + valor), sin marco de botón.
+   Acción = una tarjeta con UN botón que hace una sola cosa; su resultado o
+   su error aparece en la misma tarjeta (.tile-status).                     */
+.tool-section { padding: 0 14px; }
+.tool-section + .tool-section, .info-panel + .tool-section { margin-top: 6px; }
+.tool-section-title { margin: 16px 4px 0; color: var(--ui-text-3); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.tool-section > .tile-grid { padding: 10px 0 0; }
+.tool-section:last-child { padding-bottom: 14px; }
+.panel .tile-grid > .action-tile { grid-template-columns: 34px minmax(0, 1fr) auto; }
+.panel .tile-grid > .action-tile > .card-controls { grid-column: auto; align-self: center; }
+.panel .tile-grid > .action-tile[hidden] { display: none; }
+.tile-status { grid-column: 1 / -1; color: var(--ui-text-2); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.tile-status:empty { display: none; }
+.tile-status[data-kind="busy"] { color: var(--ui-text-3); }
+.tile-status[data-kind="ok"] { color: var(--success-soft); }
+.tile-status[data-kind="error"] { color: var(--danger-soft); }
+/* Datos informativos */
+.info-list { display: grid; gap: 6px; margin: 8px 0 0; }
+.info-list > div { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.info-list dt { color: var(--ui-text-3); font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.info-list dd { min-width: 0; margin: 0; color: var(--ui-text-2); font-size: 12px; }
+.panel .tile-grid > .info-tile { background: transparent; border-style: dashed; }
+.panel .tile-grid > .info-tile:hover { border-color: var(--ui-line); }
+.panel .tile-grid > .info-tile > .icon { background: transparent; }
+.info-label { display: block; color: var(--ui-text-3); font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.info-value { margin: 4px 0 0; color: var(--ui-text); font-size: 13px; }
+.info-value:empty::before { content: "Aparece mientras juegas."; color: var(--ui-text-3); }
+.panel .tile-grid > .info-tile .feature-tags { margin-top: 8px; }
+.info-panel { margin: 12px 14px 0; padding: 12px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-bg); }
+.tool-section > .info-panel { margin: 10px 0 0; }
+.info-panel[hidden] { display: none; }
+.info-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.info-panel-head select { flex: 1; min-width: 0; }
+.info-meta { display: block; margin-bottom: 8px; color: var(--ui-text-3); font-size: 11.5px; }
+.info-meta:empty { display: none; }
+.icon-only { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-sm); background: transparent; color: var(--ui-text-2); }
+.icon-only:hover { color: var(--ui-text); border-color: var(--ui-line-strong); }
+.icon-only .icon { width: 16px; height: 16px; }

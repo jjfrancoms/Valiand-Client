@@ -1,4 +1,4 @@
-import { createIcons, Activity, AppWindow, ArrowLeft, CloudDownload, Coffee, Copy, Cpu, Crown, Download, FileSearch, FlaskConical, FolderOpen, Gamepad2, Gauge, ImagePlus, Info, Library, ListChecks, Lock, LogIn, LogOut, MemoryStick, Newspaper, Package, PackageSearch, PanelTop, Power, Puzzle, RefreshCw, ScrollText, Server, Settings, Settings2, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Type, UserPlus, UserRound, Wrench, X } from "lucide";
+import { createIcons, Activity, AppWindow, Archive, ArrowLeft, CloudDownload, Coffee, Copy, Cpu, Crown, Download, FileSearch, FlaskConical, FolderOpen, Gamepad2, Gauge, History, ImagePlus, Info, Library, ListChecks, Lock, LogIn, LogOut, MemoryStick, Newspaper, Package, PackageSearch, PanelTop, Power, Puzzle, RefreshCw, ScrollText, Server, Settings, Settings2, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Type, Upload, UserPlus, UserRound, Wrench, X } from "lucide";
 import { askText, confirmAction, pickFile, saveFile } from "./dialogs";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -390,7 +390,39 @@ function hideNotice() {
   el("#notice").hidden = true;
 }
 
+// Herramientas de una sola acción: mientras una se ejecuta, su resultado (o el
+// error) se escribe en su propia tarjeta en lugar del aviso general.
+let activeTool: HTMLElement | null = null;
+function tileStatus(button: HTMLElement, text: string, kind: "busy" | "ok" | "error" | "") {
+  const status = button.closest(".action-tile")?.querySelector<HTMLElement>(".tile-status");
+  if (!status) return;
+  status.textContent = text;
+  status.dataset.kind = kind;
+}
+function toolAction(selector: string, run: () => unknown) {
+  const button = el<HTMLButtonElement>(selector);
+  button.addEventListener("click", async () => {
+    if (button.disabled) return;
+    const previous = activeTool;
+    activeTool = button;
+    button.disabled = true;
+    tileStatus(button, "Trabajando…", "busy");
+    try { await run(); }
+    catch (error) { tileStatus(button, `No funcionó: ${String(error)}`, "error"); }
+    finally {
+      const status = button.closest(".action-tile")?.querySelector<HTMLElement>(".tile-status");
+      if (status?.dataset.kind === "busy") tileStatus(button, "", "");
+      button.disabled = false;
+      activeTool = previous;
+    }
+  });
+}
+
 function showNotice(message: string, tone: "neutral" | "success" | "error" = "neutral", action?: NoticeAction) {
+  if (activeTool && !action) {
+    tileStatus(activeTool, tone === "error" && !/^No (se pudo|funcionó)/.test(message) ? `No funcionó: ${message}` : message, tone === "error" ? "error" : tone === "success" ? "ok" : "busy");
+    return;
+  }
   const notice = el("#notice");
   window.clearTimeout(noticeTimer);
   notice.hidden = false;
@@ -1324,7 +1356,7 @@ async function refreshLogList(preferred?: string) {
       selector.replaceChildren(Object.assign(document.createElement("option"), { value: "", textContent: "Sin registros todavía" }));
       el("#log-output").textContent = "";
       el("#log-meta").textContent = "Esta instancia aún no tiene registros. Aparecerán después de abrir Minecraft.";
-      el<HTMLButtonElement>("#copy-log").disabled = true;
+      el("#copy-log").closest<HTMLElement>(".action-tile")!.hidden = true;
       currentLogText = "";
       return;
     }
@@ -1348,7 +1380,7 @@ async function showLog(logId: string) {
     output.textContent = content.text;
     output.scrollTop = output.scrollHeight;
     el("#log-meta").textContent = `${content.label} · ${(content.size / 1024).toFixed(0)} KB${content.truncated ? " · se muestran los últimos 512 KB" : ""} · tokens y carpeta personal ocultos`;
-    el<HTMLButtonElement>("#copy-log").disabled = !content.text;
+    el("#copy-log").closest<HTMLElement>(".action-tile")!.hidden = !content.text;
   } catch (error) {
     el("#log-meta").textContent = `No se pudo leer el registro: ${String(error)}`;
   }
@@ -1886,7 +1918,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   // services may fail, but they must never leave the launcher unresponsive.
   all(".nav-item, .rail-btn[data-view]").forEach(button => button.addEventListener("click", () => switchView(button.dataset.view as ViewName)));
   createIcons({
-    icons: { Activity, AppWindow, ArrowLeft, CloudDownload, Coffee, Copy, Cpu, Crown, Download, FileSearch, FlaskConical, FolderOpen, Gamepad2, Gauge, ImagePlus, Info, Library, ListChecks, Lock, LogIn, LogOut, MemoryStick, Newspaper, Package, PackageSearch, PanelTop, Power, Puzzle, RefreshCw, ScrollText, Server, Settings, Settings2, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Type, UserPlus, UserRound, Wrench, X },
+    icons: { Activity, AppWindow, Archive, ArrowLeft, CloudDownload, Coffee, Copy, Cpu, Crown, Download, FileSearch, FlaskConical, FolderOpen, Gamepad2, Gauge, History, ImagePlus, Info, Library, ListChecks, Lock, LogIn, LogOut, MemoryStick, Newspaper, Package, PackageSearch, PanelTop, Power, Puzzle, RefreshCw, ScrollText, Server, Settings, Settings2, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Type, Upload, UserPlus, UserRound, Wrench, X },
     attrs: { width: "20", height: "20", "stroke-width": "1.75", class: "icon" }
   });
   renderBrandIcons();
@@ -1912,13 +1944,13 @@ window.addEventListener("DOMContentLoaded", async () => {
   el("#open-content").addEventListener("click", async () => { await showInstanceContent(); el("#content-manager").scrollIntoView({ behavior: "smooth", block: "start" }); });
   el("#close-content").addEventListener("click", () => el("#content-manager").hidden = true);
   el("#search-mods").addEventListener("click", searchMods);
-  el("#backup-instance").addEventListener("click", async () => {
+  toolAction("#backup-instance", async () => {
     try { await invoke<string>("create_instance_backup", { instanceId: selectedInstanceId }); showNotice("Respaldo creado correctamente.", "success"); await showBackups(); }
     catch (error) { showNotice(`No se pudo respaldar: ${String(error)}`, "error"); }
   });
-  el("#restore-instance").addEventListener("click", showBackups);
-  el("#export-instance").addEventListener("click", async () => { try { showNotice(`Paquete exportado: ${await invoke<string>("export_instance", { instanceId: selectedInstanceId })}`, "success"); } catch (error) { showNotice(`No se pudo exportar: ${String(error)}`, "error"); } });
-  el("#analyze-crash").addEventListener("click", async () => {
+  toolAction("#restore-instance", showBackups);
+  toolAction("#export-instance", async () => { try { showNotice(`Paquete exportado: ${await invoke<string>("export_instance", { instanceId: selectedInstanceId })}`, "success"); } catch (error) { showNotice(`No se pudo exportar: ${String(error)}`, "error"); } });
+  toolAction("#analyze-crash", async () => {
     const panel = el("#recovery-result"); panel.hidden = false;
     try {
       const report = await invoke<CrashAnalysis>("analyze_latest_crash", { instanceId: selectedInstanceId });
@@ -1960,13 +1992,14 @@ window.addEventListener("DOMContentLoaded", async () => {
   void refreshServers();
   el("#jvm-args").addEventListener("change", () => void saveJavaSettings());
   void loadJavaPresets();
-  el("#refresh-logs").addEventListener("click", () => void refreshLogList(el<HTMLSelectElement>("#log-file").value));
+  toolAction("#refresh-logs", () => refreshLogList(el<HTMLSelectElement>("#log-file").value));
   el<HTMLSelectElement>("#log-file").addEventListener("change", event => void showLog((event.target as HTMLSelectElement).value));
-  el("#copy-log").addEventListener("click", async () => {
+  toolAction("#copy-log", async () => {
     if (!currentLogText) return;
-    showToast(await copyText(currentLogText) ? "Registro copiado al portapapeles." : "No se pudo copiar el registro.", "success");
+    if (!(await copyText(currentLogText))) throw new Error("el sistema no permitió copiar");
+    showNotice("Copiado al portapapeles.", "success");
   });
-  el("#verify-integrity").addEventListener("click", async () => {
+  toolAction("#verify-integrity", async () => {
     const panel = el("#recovery-result"); panel.hidden = false;
     try {
       const report = await invoke<IntegrityReport>("verify_instance_integrity", { instanceId: selectedInstanceId });
@@ -1985,30 +2018,28 @@ window.addEventListener("DOMContentLoaded", async () => {
       }
     } catch (error) { panel.textContent = `No se pudo verificar: ${String(error)}`; }
   });
-  el("#recommend-profile").addEventListener("click", recommendProfile);
-  el("#read-benchmark").addEventListener("click", async () => { try { const report = await invoke<BenchmarkReport>("read_benchmark", { instanceId: selectedInstanceId }); el("#benchmark-summary").textContent = report.available ? `${report.averageFps} FPS · 1% low ${report.onePercentLow} · ${report.memoryUsedMb} MB — ${report.recommendation}` : report.recommendation; } catch (error) { showNotice(String(error), "error"); } });
-  el("#analyze-mod-impact").addEventListener("click", async () => {
+  el("#recommend-profile").addEventListener("click", () => void recommendProfile());
+  toolAction("#read-benchmark", async () => { try { const report = await invoke<BenchmarkReport>("read_benchmark", { instanceId: selectedInstanceId }); showNotice(report.available ? `${report.averageFps} FPS · 1% low ${report.onePercentLow} · ${report.memoryUsedMb} MB — ${report.recommendation}` : report.recommendation, "success"); } catch (error) { showNotice(String(error), "error"); } });
+  toolAction("#analyze-mod-impact", async () => {
     try { const report = await invoke<ModImpactReport>("analyze_mod_impact", { instanceId: selectedInstanceId });
-      el("#mod-impact-summary").textContent = `${report.modCount} mods · ${report.totalSizeMb.toFixed(1)} MB · ${report.recommendation}`; }
+      showNotice(`${report.modCount} mods · ${report.totalSizeMb.toFixed(1)} MB · ${report.recommendation}`, "success"); }
     catch (error) { showNotice(`No se pudo analizar: ${String(error)}`, "error"); }
   });
-  el("#apply-performance-mods").addEventListener("click", async () => {
-    const projects = [el<HTMLInputElement>("#enable-bura").checked && "bura", el<HTMLInputElement>("#enable-rhenium").checked && "rhenium-mod"].filter(Boolean) as string[];
-    if (!projects.length) return showNotice("Marca al menos un mod experimental para instalarlo.", "neutral");
-    const button = el<HTMLButtonElement>("#apply-performance-mods"); button.disabled = true;
-    try {
-      await invoke("create_instance_backup", { instanceId: selectedInstanceId });
-      for (const projectId of projects) await invoke("install_modrinth", { instanceId: selectedInstanceId, version: selectedMinecraftVersion, projectId });
-      showNotice(`${projects.length} optimizaciones experimentales instaladas. Se creó una selección reversible.`, "success");
-      await showInstanceContent();
-    } catch (error) { showNotice(`No se pudo aplicar: ${String(error)}`, "error"); }
-    finally { button.disabled = false; }
-  });
-  el("#export-profile").addEventListener("click", async () => {
+  // Cada optimización experimental se instala con su propio botón, con una
+  // copia de seguridad antes por si algo sale mal.
+  const installExperimental = async (projectId: string, label: string) => {
+    await invoke("create_instance_backup", { instanceId: selectedInstanceId });
+    await invoke("install_modrinth", { instanceId: selectedInstanceId, version: selectedMinecraftVersion, projectId });
+    showNotice(`${label} instalado. Se guardó una copia antes por si quieres volver atrás.`, "success");
+    await showInstanceContent();
+  };
+  toolAction("#install-bura", () => installExperimental("bura", "Bura"));
+  toolAction("#install-rhenium", () => installExperimental("rhenium-mod", "Rhenium"));
+  toolAction("#export-profile", async () => {
     try { showNotice(`Perfil exportado: ${await invoke<string>("export_profile", { instanceId: selectedInstanceId })}`, "success"); }
     catch (error) { showNotice(`No se pudo exportar el perfil: ${String(error)}`, "error"); }
   });
-  el("#import-profile").addEventListener("click", async () => {
+  toolAction("#import-profile", async () => {
     const profilePath = await pickFile("Perfil de Valiand", "valiandprofile"); if (!profilePath) return;
     try { await invoke<ManagedInstance>("import_profile", { instanceId: selectedInstanceId, profilePath }); showNotice("Perfil importado. El estado anterior quedó respaldado.", "success"); await refresh(); }
     catch (error) { showNotice(`No se pudo importar el perfil: ${String(error)}`, "error"); }
@@ -2035,9 +2066,9 @@ window.addEventListener("DOMContentLoaded", async () => {
       selector.disabled = false;
     }
   });
-  el("#duplicate-instance").addEventListener("click", async () => { const name = await askText("Nombre de la copia", `Copia de ${selectedInstanceId}`); if (!name) return; const id = `${selectedMinecraftVersion}-${Date.now()}`; try { await invoke("duplicate_managed_instance", { sourceId:selectedInstanceId, newId:id, newName:name }); await refreshManagedInstances(id); selectedInstanceId = id; await invoke("select_managed_instance", { id }); showNotice("Instancia duplicada y seleccionada.", "success"); } catch (error) { showNotice(String(error), "error"); } });
-  el("#import-instance").addEventListener("click", async () => { const archivePath = await pickFile("Instancia de Valiand", "valiandpack"); if (!archivePath) return; const id = `${selectedMinecraftVersion}-import-${Date.now()}`; try { await invoke("import_instance", { archivePath, newId:id, version:selectedMinecraftVersion }); await refreshManagedInstances(id); selectedInstanceId = id; await invoke("select_managed_instance", { id }); showNotice("Paquete importado y aislado correctamente.", "success"); } catch (error) { showNotice(String(error), "error"); } });
-  el("#delete-instance").addEventListener("click", async () => { if (!selectedInstanceId || !(await confirmAction(`¿Eliminar ${selectedInstanceId} y sus archivos?`, "Eliminar", true))) return; try { await invoke("delete_managed_instance", { id:selectedInstanceId, deleteFiles:true }); await invoke("select_version", { version:selectedMinecraftVersion }); selectedInstanceId = selectedMinecraftVersion; await refreshManagedInstances(); showNotice("Instancia eliminada.", "success"); } catch (error) { showNotice(String(error), "error"); } });
+  toolAction("#duplicate-instance", async () => { const name = await askText("Nombre de la copia", `Copia de ${selectedInstanceId}`); if (!name) return; const id = `${selectedMinecraftVersion}-${Date.now()}`; try { await invoke("duplicate_managed_instance", { sourceId:selectedInstanceId, newId:id, newName:name }); await refreshManagedInstances(id); selectedInstanceId = id; await invoke("select_managed_instance", { id }); showNotice("Instancia duplicada y seleccionada.", "success"); } catch (error) { showNotice(String(error), "error"); } });
+  toolAction("#import-instance", async () => { const archivePath = await pickFile("Instancia de Valiand", "valiandpack"); if (!archivePath) return; const id = `${selectedMinecraftVersion}-import-${Date.now()}`; try { await invoke("import_instance", { archivePath, newId:id, version:selectedMinecraftVersion }); await refreshManagedInstances(id); selectedInstanceId = id; await invoke("select_managed_instance", { id }); showNotice("Paquete importado y aislado correctamente.", "success"); } catch (error) { showNotice(String(error), "error"); } });
+  toolAction("#delete-instance", async () => { if (!selectedInstanceId || !(await confirmAction(`¿Eliminar ${selectedInstanceId} y sus archivos?`, "Eliminar", true))) return; try { await invoke("delete_managed_instance", { id:selectedInstanceId, deleteFiles:true }); await invoke("select_version", { version:selectedMinecraftVersion }); selectedInstanceId = selectedMinecraftVersion; await refreshManagedInstances(); showNotice("Instancia eliminada.", "success"); } catch (error) { showNotice(String(error), "error"); } });
   void refreshAccounts();
   void listen<LaunchProgress>("network-prefetch", event => {
     if (networkPrefetch && prefetchServerId) setInstallNote(prefetchServerId, `Preparando · ${event.payload.percent}%`);
@@ -2133,41 +2164,34 @@ window.addEventListener("DOMContentLoaded", async () => {
   void loadVersionCatalog();
   window.setInterval(refreshRuntime, 1000);
   el("#notice-close").addEventListener("click", hideNotice);
+  // Diagnóstico: «Ejecutar» lo muestra y «Guardar» lo genera y lo guarda en
+  // .txt por su cuenta, sin necesitar que antes se haya ejecutado.
+  const collectDiagnosticsText = async () => {
+    const report = await invoke<Diagnostics>("collect_diagnostics");
+    return [
+      `${report.operatingSystem} · ${report.architecture}`,
+      report.javaVersion,
+      `Fabric: ${report.fabricInstalled ? "OK" : "FALTA"} · API: ${report.fabricApiInstalled ? "OK" : "FALTA"} · Valiand: ${report.valiandInstalled ? "OK" : "FALTA"}`,
+      `Directorio: ${report.minecraftDirectory}`,
+      "", "Último registro:", report.latestLogTail,
+    ].join("\n");
+  };
   el("#clear-diagnostics").addEventListener("click", () => {
-    const output = el<HTMLPreElement>("#diagnostics-output");
-    output.textContent = "";
-    output.hidden = true;
-    el<HTMLButtonElement>("#export-diagnostics").disabled = true;
-    el<HTMLButtonElement>("#clear-diagnostics").disabled = true;
+    el<HTMLPreElement>("#diagnostics-output").textContent = "";
+    el("#diagnostics-panel").hidden = true;
   });
-  el("#export-diagnostics").addEventListener("click", async () => {
-    const text = el<HTMLPreElement>("#diagnostics-output").textContent ?? "";
-    if (!text) return;
+  toolAction("#run-diagnostics", async () => {
+    el<HTMLPreElement>("#diagnostics-output").textContent = await collectDiagnosticsText();
+    el("#diagnostics-panel").hidden = false;
+    showNotice("Listo. El resultado está debajo.", "success");
+  });
+  toolAction("#export-diagnostics", async () => {
+    const text = await collectDiagnosticsText();
     const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
     const path = await saveFile("Texto", "txt", `diagnostico-valiand-${stamp}.txt`);
     if (!path) return;
-    try { await invoke("write_text_export", { path, contents: text }); showNotice(`Diagnóstico guardado en ${path}`, "success"); }
-    catch (error) { showNotice(`No se pudo guardar el diagnóstico: ${String(error)}`, "error"); }
-  });
-  el("#run-diagnostics").addEventListener("click", async () => {
-    showNotice("Recopilando diagnóstico local…");
-    try {
-      const report = await invoke<Diagnostics>("collect_diagnostics");
-      const output = el<HTMLPreElement>("#diagnostics-output");
-      output.textContent = [
-        `${report.operatingSystem} · ${report.architecture}`,
-        report.javaVersion,
-        `Fabric: ${report.fabricInstalled ? "OK" : "FALTA"} · API: ${report.fabricApiInstalled ? "OK" : "FALTA"} · Valiand: ${report.valiandInstalled ? "OK" : "FALTA"}`,
-        `Directorio: ${report.minecraftDirectory}`,
-        "", "Último registro:", report.latestLogTail,
-      ].join("\n");
-      output.hidden = false;
-      el<HTMLButtonElement>("#export-diagnostics").disabled = false;
-      el<HTMLButtonElement>("#clear-diagnostics").disabled = false;
-      showNotice("Diagnóstico completado.", "success");
-    } catch (error) {
-      showNotice(`Falló el diagnóstico: ${String(error)}`, "error");
-    }
+    await invoke("write_text_export", { path, contents: text });
+    showNotice(`Guardado en ${path}`, "success");
   });
   el("#clean-caches").addEventListener("click", async () => {
     try { showNotice(await invoke<string>("clean_safe_caches", { instanceId: selectedInstanceId }), "success"); }
