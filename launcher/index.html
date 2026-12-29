@@ -171,7 +171,7 @@
             <div class="card-row"><i data-lucide="activity" aria-hidden="true"></i><div class="card-text"><strong>Última partida</strong><small id="benchmark-summary"></small></div><div class="card-controls"><button id="read-benchmark" class="secondary">Ver resultado</button></div></div>
             <div class="card-row"><i data-lucide="package-search" aria-hidden="true"></i><div class="card-text"><strong>Carga de mods</strong><small id="mod-impact-summary"></small></div><div class="card-controls"><button id="analyze-mod-impact" class="secondary">Analizar</button></div></div>
             <div class="card-row"><i data-lucide="cpu" aria-hidden="true"></i><div class="card-text"><strong>Consumo de Minecraft</strong><small id="telemetry-summary"></small></div></div>
-            <div class="card-row performance-bundle advanced-only"><i data-lucide="flask-conical" aria-hidden="true"></i><div class="card-text"><strong>Optimización experimental · 1.21.11</strong></div><div class="card-controls"><button id="apply-performance-mods" class="secondary">Instalar seleccionados</button></div><div class="card-wide"><div class="experimental-mods"><label><input id="enable-bura" type="checkbox" /> Bura · chunks/FPS (alpha)</label><label><input id="enable-rhenium" type="checkbox" /> Rhenium · granjas/entidades</label></div></div></div>
+            <div class="card-row performance-bundle advanced-only"><i data-lucide="flask-conical" aria-hidden="true"></i><div class="card-text"><strong>Optimización experimental · 1.21.11</strong></div><div class="card-controls"><button id="apply-performance-mods" class="secondary">Instalar seleccionados</button></div><div class="card-wide"><div class="setting-grid setting-grid-compact"><label class="setting-tile"><span class="setting-tile-head"><span class="setting-tile-icon"><i data-lucide="gauge" aria-hidden="true"></i></span><input id="enable-bura" type="checkbox" role="switch" /></span><strong>Bura · chunks y FPS (alpha)</strong><small class="setting-tile-state" aria-hidden="true"></small></label><label class="setting-tile"><span class="setting-tile-head"><span class="setting-tile-icon"><i data-lucide="cpu" aria-hidden="true"></i></span><input id="enable-rhenium" type="checkbox" role="switch" /></span><strong>Rhenium · granjas y entidades</strong><small class="setting-tile-state" aria-hidden="true"></small></label></div></div></div>
             <div class="card-row"><i data-lucide="share-2" aria-hidden="true"></i><div class="card-text"><strong>Compartir configuración</strong></div><div class="card-controls"><button id="export-profile" class="secondary">Exportar perfil</button><button id="import-profile" class="secondary">Importar perfil</button></div></div>
             <div class="card-row feature-list"><i data-lucide="list-checks" aria-hidden="true"></i><div class="card-text"><strong>Incluido en el mod</strong></div><div class="card-wide"><div class="feature-tags"><span>FPS y frametime</span><span>CPS</span><span>Ping</span><span>Armadura</span><span>Cooldown</span><span>Efectos</span><span>Memoria</span><span>Limitador de partículas</span></div></div></div>
           </details>
@@ -186,24 +186,24 @@
             <h4 class="settings-group-title">Actualizaciones</h4>
             <div class="settings-group-body">
               <div class="setting-row setting-row-update"><i data-lucide="download" aria-hidden="true"></i><div class="setting-main"><strong id="updater-title">Valiand está actualizado</strong><p id="updater-status" class="setting-status"></p><div class="update-progress" id="update-progress" hidden><span id="update-progress-bar"></span></div></div><button id="check-update-now" class="secondary">Comprobar</button></div>
-              <label class="setting-row"><i data-lucide="refresh-cw" aria-hidden="true"></i><div class="setting-main"><strong>Actualizaciones automáticas</strong></div><input id="update-check" type="checkbox" role="switch" checked /></label>
-              <label class="setting-row" id="discord-enabled-row" hidden><span class="brand-icon" data-brand="discord" aria-hidden="true"></span><div class="setting-main"><strong>Discord Rich Presence</strong></div><input id="discord-enabled" type="checkbox" role="switch" /></label>
-              <label class="setting-row setting-sub" id="discord-server-row" hidden><i data-lucide="server" aria-hidden="true"></i><div class="setting-main"><strong>Mostrar el servidor en Discord</strong></div><input id="discord-server" type="checkbox" role="switch" /></label>
+            </div>
+            <div class="setting-grid">
+              <label class="setting-tile"><span class="setting-tile-head"><span class="setting-tile-icon"><i data-lucide="refresh-cw" aria-hidden="true"></i></span><input id="update-check" type="checkbox" role="switch" checked /></span><strong>Actualizaciones automáticas</strong><small class="setting-tile-state" aria-hidden="true"></small></label>
             </div>
           </section>
           <section class="settings-group">
             <h4 class="settings-group-title">Ventana</h4>
-            <div class="settings-group-body">
-              <label class="setting-row"><i data-lucide="panel-top" aria-hidden="true"></i><div class="setting-main"><strong>Mantener Valiand abierto al jugar</strong></div><input id="keep-open" type="checkbox" role="switch" checked /></label>
-              <label class="setting-row"><i data-lucide="type" aria-hidden="true"></i><div class="setting-main"><strong>Texto más grande</strong></div><input id="large-text" type="checkbox" role="switch" /></label>
-              <label class="setting-row"><i data-lucide="sparkles" aria-hidden="true"></i><div class="setting-main"><strong>Reducir animaciones</strong></div><input id="reduce-motion" type="checkbox" role="switch" /></label>
+            <div class="setting-grid">
+              <label class="setting-tile"><span class="setting-tile-head"><span class="setting-tile-icon"><i data-lucide="panel-top" aria-hidden="true"></i></span><input id="keep-open" type="checkbox" role="switch" checked /></span><strong>Mantener Valiand abierto al jugar</strong><small class="setting-tile-state" aria-hidden="true"></small></label>
+              <label class="setting-tile"><span class="setting-tile-head"><span class="setting-tile-icon"><i data-lucide="type" aria-hidden="true"></i></span><input id="large-text" type="checkbox" role="switch" /></span><strong>Texto más grande</strong><small class="setting-tile-state" aria-hidden="true"></small></label>
+              <label class="setting-tile"><span class="setting-tile-head"><span class="setting-tile-icon"><i data-lucide="sparkles" aria-hidden="true"></i></span><input id="reduce-motion" type="checkbox" role="switch" /></span><strong>Reducir animaciones</strong><small class="setting-tile-state" aria-hidden="true"></small></label>
             </div>
           </section>
           <section class="settings-group network-only">
             <h4 class="settings-group-title">Servidores</h4>
-            <div class="settings-group-body">
-              <label class="setting-row"><i data-lucide="cloud-download" aria-hidden="true"></i><div class="setting-main"><strong>Preparar en segundo plano</strong></div><input id="network-prefetch" type="checkbox" role="switch" checked /></label>
-              <label class="setting-row"><i data-lucide="wrench" aria-hidden="true"></i><div class="setting-main"><strong>Herramientas avanzadas</strong></div><input id="advanced-tools" type="checkbox" role="switch" /></label>
+            <div class="setting-grid">
+              <label class="setting-tile"><span class="setting-tile-head"><span class="setting-tile-icon"><i data-lucide="cloud-download" aria-hidden="true"></i></span><input id="network-prefetch" type="checkbox" role="switch" checked /></span><strong>Preparar en segundo plano</strong><small class="setting-tile-state" aria-hidden="true"></small></label>
+              <label class="setting-tile"><span class="setting-tile-head"><span class="setting-tile-icon"><i data-lucide="wrench" aria-hidden="true"></i></span><input id="advanced-tools" type="checkbox" role="switch" /></span><strong>Herramientas avanzadas</strong><small class="setting-tile-state" aria-hidden="true"></small></label>
             </div>
           </section>
           <section id="owner-connect-card" class="settings-group owner-connect advanced-only">

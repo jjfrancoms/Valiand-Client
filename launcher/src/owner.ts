@@ -3,6 +3,7 @@
 // nunca se maneja la clave privada.
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { createElement, Lock, Puzzle, type IconNode } from "lucide";
 import { confirmAction } from "./dialogs";
 
 type OwnerStatus = { connected: boolean; login: string | null; repository: string | null; error: string | null };
@@ -164,11 +165,17 @@ const group = (title: string | HTMLElement, action: Node | null, ...rows: Node[]
   h("section", { class: "settings-group" },
     h("div", { class: "settings-group-head" }, typeof title === "string" ? h("h4", { class: "settings-group-title", text: title }) : title, action),
     h("div", { class: "settings-group-body" }, ...rows));
-const switchRow = (label: string, checked: boolean, onchange: (value: boolean) => void) => {
+// Opción de activar/desactivar como tarjeta (igual que en Ajustes). Van
+// dentro de un setGrid() para que se ordenen en cuadrícula.
+const switchTile = (icon: IconNode, label: string, checked: boolean, onchange: (value: boolean) => void) => {
   const box = checkbox(checked, onchange);
   box.setAttribute("role", "switch");
-  return h("label", { class: "setting-row" }, h("div", { class: "setting-main" }, h("strong", { text: label })), box);
+  return h("label", { class: "setting-tile" },
+    h("span", { class: "setting-tile-head" }, h("span", { class: "setting-tile-icon" }, createElement(icon, { width: "18", height: "18", "stroke-width": "1.75", "aria-hidden": "true" })), box),
+    h("strong", { text: label }),
+    h("small", { class: "setting-tile-state", "aria-hidden": "true" }));
 };
+const setGrid = (...tiles: Node[]) => h("div", { class: "setting-grid" }, ...tiles);
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const sizeLabel = (bytes: number) => bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -787,8 +794,9 @@ function renderEditor() {
   const mods = group(modsHeading, null,
     h("div", { class: "setting-row" }, search, button("Buscar", "secondary", () => void doSearch())),
     results, modList,
-    switchRow("Incluir el mod de Valiand", config.includeAureusMod !== false, value => { config.includeAureusMod = value; drawMcHint(); }),
-    switchRow("Bloquear mods del jugador", config.exclusiveMods !== false, value => { config.exclusiveMods = value; }));
+    setGrid(
+      switchTile(Puzzle, "Incluir el mod de Valiand", config.includeAureusMod !== false, value => { config.includeAureusMod = value; drawMcHint(); }),
+      switchTile(Lock, "Bloquear mods del jugador", config.exclusiveMods !== false, value => { config.exclusiveMods = value; })));
 
   const target = h("select", { class: "setting-input setting-input-grow", title: "Dónde se instalan los archivos que subas" }, ...FILE_GROUPS.map(group => h("optgroup", { label: group.label },
     ...group.folders.map(folder => h("option", { value: `${group.prefix}/${folder}`, text: `${group.label} · ${folder}` }))))) as HTMLSelectElement;

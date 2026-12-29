@@ -1840,13 +1840,11 @@ async fn launch_selected_minecraft(
         format!("Minecraft {version} iniciado"),
     );
     let presence_info = discord::PresenceInfo {
+        in_game: true,
         version: version.clone(),
         mode: modes::active_mode_label(&instance_id),
         server: server.as_ref().map(|value| value.display()),
-        started_at: SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|duration| duration.as_secs())
-            .unwrap_or(0),
+        started_at: discord::now(),
     };
     // «Mantener Valiand abierto» apagado: la ventana se oculta mientras se
     // juega y vuelve a aparecer cuando Minecraft se cierra.
@@ -1859,7 +1857,7 @@ async fn launch_selected_minecraft(
     let monitor = app.clone();
     let monitored_version = version.clone();
     std::thread::spawn(move || {
-        let presence = discord::start(presence_info);
+        discord::show(presence_info);
         let message = child
             .wait()
             .map(|status| {
@@ -1870,7 +1868,7 @@ async fn launch_selected_minecraft(
                 }
             })
             .unwrap_or_else(|error| error.to_string());
-        drop(presence);
+        discord::show_launcher(&monitor.package_info().version.to_string());
         if let Ok(mut value) = monitor.state::<RuntimeState>().game_pid.lock() {
             *value = None;
         }
@@ -2329,6 +2327,10 @@ pub fn run() {
         .manage(RuntimeState::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            discord::show_launcher(&app.package_info().version.to_string());
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             launcher_status,
             version_catalog,
@@ -2356,8 +2358,6 @@ pub fn run() {
             servers::save_server,
             servers::remove_server,
             servers::ping_server,
-            discord::discord_status,
-            discord::save_discord_settings,
             modes::list_game_modes,
             modes::save_game_mode,
             modes::apply_game_mode,
