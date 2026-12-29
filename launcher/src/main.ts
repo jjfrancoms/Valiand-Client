@@ -12,7 +12,8 @@ import { paintAvatar, renderSkinBody, renderSkinHead, SkinViewer } from "./skin-
 
 type Status = { clientId: string; minecraftVersion: string; minecraftDirectory: string | null; modInstalled: boolean; javaAvailable: boolean; fabricInstalled: boolean; fabricApiInstalled: boolean };
 type LoginStart = { authorizationUrl: string };
-type MinecraftSession = { username: string; uuid: string };
+type MinecraftSession = { username: string; uuid: string; offline?: boolean };
+type OfflineAvailability = { available: boolean; accounts: { username: string; uuid: string; active: boolean }[] };
 type Diagnostics = { operatingSystem: string; architecture: string; javaVersion: string; minecraftDirectory: string; fabricInstalled: boolean; fabricApiInstalled: boolean; valiandInstalled: boolean; latestLogTail: string };
 type LaunchProgress = { percent: number; stage: string; detail: string };
 type RuntimeStatus = { running: boolean; pid: number | null; startedAt: number | null };
@@ -1669,14 +1670,55 @@ function applyMinecraftSession(session: MinecraftSession) {
   // aparece si la sesión caduca (lo decide refreshAccounts).
   setAccountAction(null);
   el(".account strong").textContent = session.username;
-  el(".account small").textContent = "Minecraft Java";
+  const kind = session.offline ? "Offline" : "Minecraft Java";
+  el(".account small").textContent = kind;
   showAccountHead(session);
   el("#menu-account-name").textContent = session.username;
-  el("#menu-account-sub").textContent = "Minecraft Java";
+  el("#menu-account-sub").textContent = kind;
   el("#menu-logout").hidden = false;
   el("#menu-login-label").textContent = "Añadir cuenta";
   el("#account-name").textContent = session.username;
-  setAccountStatus("Microsoft conectado · Minecraft Java verificado");
+  setAccountStatus(session.offline ? "Jugando offline · solo un jugador y servidores en modo offline" : "Microsoft conectado · Minecraft Java verificado");
+  hideWelcome();
+}
+
+// ── Bienvenida ──────────────────────────────────────────────────────────────
+function hideWelcome() {
+  el("#welcome").hidden = true;
+  document.body.classList.remove("welcome-active");
+}
+
+async function showWelcome() {
+  el("#welcome-error").textContent = "";
+  el("#welcome").hidden = false;
+  document.body.classList.add("welcome-active");
+  let availability: OfflineAvailability = { available: false, accounts: [] };
+  try { availability = await invoke<OfflineAvailability>("offline_availability"); } catch { /* se queda sin offline */ }
+  el("#welcome-offline-form").hidden = !availability.available;
+  el("#welcome-offline-locked").hidden = availability.available;
+  const accounts = el("#welcome-offline-accounts");
+  accounts.replaceChildren(...availability.accounts.map(account => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "secondary";
+    button.textContent = `Continuar como ${account.username} sin internet`;
+    button.addEventListener("click", () => void startOffline({ uuid: account.uuid }));
+    return button;
+  }));
+  const name = el<HTMLInputElement>("#welcome-offline-name");
+  name.value = localStorage.getItem("valiand.offlineName") ?? "";
+}
+
+async function startOffline(choice: { uuid?: string; username?: string }) {
+  el("#welcome-error").textContent = "";
+  try {
+    const session = await invoke<MinecraftSession>("start_offline_session", { uuid: choice.uuid ?? null, username: choice.username ?? null });
+    if (choice.username) localStorage.setItem("valiand.offlineName", session.username);
+    applyMinecraftSession(session);
+    showToast(`Jugando offline como ${session.username}.`);
+  } catch (error) {
+    el("#welcome-error").textContent = String(error);
+  }
 }
 
 // Botón de la tarjeta de cuenta: «Iniciar con Microsoft» sin sesión,
@@ -1718,6 +1760,7 @@ async function logoutAccount() {
   try {
     showNotice(await invoke<string>("logout_minecraft_account"), "success");
     clearMinecraftSession();
+    void showWelcome();
     await refreshAccounts();
   } catch (error) {
     showNotice(String(error), "error");
@@ -1792,7 +1835,7 @@ async function refreshAccounts() {
 
 async function login() {
   showNotice("Abriendo el inicio de sesión seguro de Microsoft…");
-  all<HTMLButtonElement>(".login-action").forEach(button => button.disabled = true);
+  all<HTMLButtonElement>(".login-action, #welcome-login").forEach(button => button.disabled = true);
   try {
     const start = await invoke<LoginStart>("begin_microsoft_login");
     await openUrl(start.authorizationUrl);
@@ -1804,8 +1847,9 @@ async function login() {
     await refreshAccounts();
   } catch (error) {
     showNotice(`No se pudo iniciar sesión: ${String(error)}`, "error");
+    if (!el("#welcome").hidden) el("#welcome-error").textContent = `No se pudo iniciar sesión: ${String(error)}`;
   } finally {
-    all<HTMLButtonElement>(".login-action").forEach(button => button.disabled = false);
+    all<HTMLButtonElement>(".login-action, #welcome-login").forEach(button => button.disabled = false);
   }
 }
 
@@ -2081,10 +2125,17 @@ window.addEventListener("DOMContentLoaded", async () => {
       const restored = await invoke<MinecraftSession | null>("current_minecraft_session")
         ?? await invoke<MinecraftSession | null>("ensure_active_session").catch(() => null);
       if (restored) applyMinecraftSession(restored);
+      else void showWelcome();
     } catch (error) {
       console.warn("No se pudo restaurar la sesión", error);
+      void showWelcome();
     }
   })();
+  el("#welcome-login").addEventListener("click", () => void login());
+  el<HTMLFormElement>("#welcome-offline-form").addEventListener("submit", event => {
+    event.preventDefault();
+    void startOffline({ username: el<HTMLInputElement>("#welcome-offline-name").value.trim() });
+  });
   el("#confirm-launch").addEventListener("click", playMinecraft);
   el("#configure-before-launch").addEventListener("click", () => {
     el<HTMLDialogElement>("#launch-confirmation").close();

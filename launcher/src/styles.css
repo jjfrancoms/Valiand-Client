@@ -1999,3 +1999,23 @@ label.setting-row { cursor: pointer; }
 #notice[hidden] { display: none; }
 .notice-close { flex: none; margin-left: 8px; padding: 0 6px; border: 0; background: transparent; color: var(--ui-text-3); font-size: 18px; line-height: 1; cursor: pointer; }
 .notice-close:hover, .notice-close:focus-visible { color: var(--ui-text); outline: none; }
+
+/* Bienvenida: pantalla completa por encima de todo hasta elegir cómo jugar. */
+.welcome-screen { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 24px; background: radial-gradient(ellipse at 50% 35%, var(--gray-04), var(--gray-00) 70%); }
+.welcome-screen[hidden] { display: none; }
+body.welcome-active { overflow: hidden; }
+.welcome-card-box { display: grid; gap: 14px; width: min(420px, 100%); text-align: center; }
+.welcome-card-box h1 { margin: 0 0 10px; color: var(--ui-text); font-size: 34px; letter-spacing: -.02em; }
+.welcome-primary { min-height: 48px; font-size: 14px; }
+.welcome-offline { display: grid; gap: 10px; }
+.welcome-divider { display: flex; align-items: center; gap: 12px; margin: 8px 0 2px; color: var(--ui-text-3); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.welcome-divider::before, .welcome-divider::after { content: ""; flex: 1; height: 1px; background: var(--ui-line); }
+.welcome-accounts { display: grid; gap: 8px; }
+.welcome-accounts:empty { display: none; }
+.welcome-offline-form { display: flex; gap: 8px; }
+.welcome-offline-form[hidden] { display: none; }
+.welcome-offline-form input { flex: 1; min-width: 0; min-height: 40px; border: 1px solid var(--border); border-radius: 9px; padding: 0 12px; background: var(--surface-2); color: var(--text); font: inherit; }
+.welcome-note { margin: 0; color: var(--ui-text-3); font-size: 12px; line-height: 1.5; }
+.welcome-note[hidden] { display: none; }
+.welcome-error { margin: 0; color: var(--danger-text); font-size: 12px; }
+.welcome-error:empty { display: none; }
