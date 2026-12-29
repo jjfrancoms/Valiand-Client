@@ -135,6 +135,29 @@ async function installPendingUpdate() {
   }
 }
 
+// Aureus pasa a llamarse Valiand Client desde la versión 1.0.0. Valiand es otra
+// app (otro identificador), así que no se instala encima: se avisa y se abre la
+// página de descarga. Hasta que exista esa versión no se muestra nada.
+let valiandDownloadUrl: string | null = null;
+const isValiandRelease = (version: string) => Number(version.split(".")[0]) >= 1;
+
+function openValiandDownload() {
+  if (valiandDownloadUrl) void openUrl(valiandDownloadUrl).catch(error => showNotice(`No se pudo abrir el enlace: ${String(error)}`, "error"));
+}
+
+function showValiandNotice(version: string) {
+  valiandDownloadUrl = `${GITHUB_REPOSITORY_URL}/releases/tag/v${encodeURIComponent(version)}`;
+  el("#updater-title").textContent = "Aureus ahora es Valiand Client";
+  el("#updater-status").textContent = "Descarga Valiand Client e instálalo. Aureus ya no recibirá más actualizaciones.";
+  el("#check-update-now").textContent = "Descargar Valiand";
+  const globalButton = el<HTMLButtonElement>("#global-update");
+  globalButton.hidden = false;
+  globalButton.disabled = false;
+  el("#global-update-label").textContent = "";
+  setUpdateArrow("Aureus ahora es Valiand Client. Descárgalo para seguir recibiendo actualizaciones.");
+  showNotice("Aureus ahora es Valiand Client. Descárgalo para seguir recibiendo actualizaciones.", "neutral", { label: "Descargar Valiand", run: openValiandDownload });
+}
+
 async function checkForAureusUpdate(manual = false) {
   if (updateInProgress) return;
   const title = el<HTMLElement>("#updater-title");
@@ -156,6 +179,12 @@ async function checkForAureusUpdate(manual = false) {
       globalButton.hidden = true;
       globalLabel.textContent = "";
       if (manual) showNotice("No hay actualizaciones disponibles.", "success");
+      return;
+    }
+    if (isValiandRelease(pendingUpdate.version)) {
+      const version = pendingUpdate.version;
+      pendingUpdate = null;
+      showValiandNotice(version);
       return;
     }
     title.textContent = `Aureus ${pendingUpdate.version} está disponible`;
@@ -2295,10 +2324,11 @@ window.addEventListener("DOMContentLoaded", async () => {
   updateCheck.checked = localStorage.getItem("aureus.updateCheck") !== "false";
   updateCheck.addEventListener("change", () => localStorage.setItem("aureus.updateCheck", String(updateCheck.checked)));
   el("#check-update-now").addEventListener("click", () => {
-    if (pendingUpdate) void installPendingUpdate();
+    if (valiandDownloadUrl) openValiandDownload();
+    else if (pendingUpdate) void installPendingUpdate();
     else void checkForAureusUpdate(true);
   });
-  el("#global-update").addEventListener("click", () => { if (pendingUpdate) void installPendingUpdate(); });
+  el("#global-update").addEventListener("click", () => { if (valiandDownloadUrl) openValiandDownload(); else if (pendingUpdate) void installPendingUpdate(); });
 
   const openLink = (url: string) => openUrl(url).catch(error => showNotice(`No se pudo abrir el enlace: ${String(error)}`, "error"));
   const discord = el<HTMLButtonElement>("#open-discord");

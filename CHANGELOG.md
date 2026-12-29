@@ -2,6 +2,7 @@
 
 ## 0.4.11
 
+- Aviso de cambio de nombre: cuando se publique Valiand Client (versión 1.0.0), Aureus lo avisa con un botón para descargarlo en lugar de instalarlo encima.
 - «Texto más grande» ya no corta el Inicio: antes la pantalla quedaba más grande que la ventana y el botón PLAY o la barra de progreso no se veían.
 
 ## 0.4.10
