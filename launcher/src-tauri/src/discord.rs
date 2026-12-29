@@ -3,59 +3,35 @@
 //! Discord expone un socket local (`discord-ipc-N`): una tubería con nombre en
 //! Windows y un socket Unix en macOS/Linux. Cada mensaje es
 //! `[opcode u32 LE][longitud u32 LE][JSON]`. La actividad dura mientras la
-//! conexión siga abierta, así que se mantiene en un hilo propio hasta que
-//! Minecraft se cierra.
+//! conexión siga abierta, así que se mantiene en un hilo propio.
+//!
+//! Es como cualquier juego: siempre activo, sin opción en el launcher. Desde
+//! que se abre Valiand sale «En el launcher» y, al jugar, la versión, la
+//! modalidad y el servidor. Quien no quiera mostrarlo lo oculta en Discord
+//! (Ajustes › Privacidad de la actividad), como con cualquier otro juego.
 //!
 //! Requiere el ID de una aplicación de Discord, definido al compilar con
-//! `AUREUS_DISCORD_CLIENT_ID`. Está desactivado por defecto.
+//! `AUREUS_DISCORD_CLIENT_ID`; sin él no se hace nada.
 
-use crate::professional::data_root;
-use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::{
-    fs,
     io::{Read, Write},
     path::PathBuf,
-    sync::mpsc,
+    sync::{mpsc, Mutex},
+    time::Duration,
 };
 
 const CLIENT_ID: Option<&str> = option_env!("AUREUS_DISCORD_CLIENT_ID");
 const MAX_FRAME: u32 = 64 * 1024;
 
-#[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct DiscordSettings {
-    #[serde(default)]
-    pub enabled: bool,
-    #[serde(default)]
-    pub show_server: bool,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DiscordStatus {
-    pub available: bool,
-    pub enabled: bool,
-    pub show_server: bool,
-}
-
+/// Qué mostrar. `in_game` falso = el launcher abierto sin jugar; entonces
+/// `version` es la versión de Valiand.
 pub struct PresenceInfo {
+    pub in_game: bool,
     pub version: String,
     pub mode: Option<String>,
     pub server: Option<String>,
     pub started_at: u64,
-}
-
-fn settings_path() -> Result<PathBuf, String> {
-    Ok(data_root()?.join("discord.json"))
-}
-
-pub fn settings() -> DiscordSettings {
-    settings_path()
-        .ok()
-        .and_then(|path| fs::read(path).ok())
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default()
 }
 
 fn valid_client_id(value: &str) -> bool {
@@ -64,30 +40,6 @@ fn valid_client_id(value: &str) -> bool {
 
 fn client_id() -> Option<&'static str> {
     CLIENT_ID.filter(|value| valid_client_id(value))
-}
-
-#[tauri::command]
-pub fn discord_status() -> DiscordStatus {
-    let current = settings();
-    DiscordStatus {
-        available: client_id().is_some(),
-        enabled: current.enabled,
-        show_server: current.show_server,
-    }
-}
-
-#[tauri::command]
-pub fn save_discord_settings(enabled: bool, show_server: bool) -> Result<DiscordStatus, String> {
-    let value = DiscordSettings {
-        enabled,
-        show_server,
-    };
-    fs::write(
-        settings_path()?,
-        serde_json::to_vec_pretty(&value).map_err(|e| e.to_string())?,
-    )
-    .map_err(|e| e.to_string())?;
-    Ok(discord_status())
 }
 
 pub fn frame(opcode: u32, payload: &serde_json::Value) -> Vec<u8> {
@@ -112,15 +64,19 @@ fn read_frame<R: Read + ?Sized>(reader: &mut R) -> Result<(u32, serde_json::Valu
     Ok((opcode, serde_json::from_slice(&body).unwrap_or_default()))
 }
 
-pub fn activity_payload(info: &PresenceInfo, show_server: bool, pid: u32) -> serde_json::Value {
-    let details = match &info.mode {
-        Some(mode) => format!("Minecraft {} · {mode}", info.version),
-        None => format!("Minecraft {}", info.version),
-    };
-    let state = match (&info.server, show_server) {
-        (Some(server), true) => format!("En {server}"),
-        (Some(_), false) => "En un servidor".to_string(),
-        (None, _) => "Jugando con Valiand".to_string(),
+pub fn activity_payload(info: &PresenceInfo, pid: u32) -> serde_json::Value {
+    let (details, state) = if info.in_game {
+        let details = match &info.mode {
+            Some(mode) => format!("Minecraft {} · {mode}", info.version),
+            None => format!("Minecraft {}", info.version),
+        };
+        let state = match &info.server {
+            Some(server) => format!("En {server}"),
+            None => "Un jugador".to_string(),
+        };
+        (details, state)
+    } else {
+        ("En el launcher".to_string(), format!("Valiand Client {}", info.version))
     };
     json!({
         "cmd": "SET_ACTIVITY",
@@ -174,7 +130,7 @@ fn connect() -> Option<Box<dyn IpcStream>> {
     for path in socket_candidates() {
         #[cfg(target_os = "windows")]
         {
-            if let Ok(pipe) = fs::OpenOptions::new().read(true).write(true).open(&path) {
+            if let Ok(pipe) = std::fs::OpenOptions::new().read(true).write(true).open(&path) {
                 return Some(Box::new(pipe));
             }
         }
@@ -215,23 +171,51 @@ impl Drop for Presence {
     }
 }
 
-/// Inicia la presencia si el usuario la activó y Discord está abierto.
-/// Nunca bloquea ni falla el inicio de Minecraft.
-pub fn start(info: PresenceInfo) -> Option<Presence> {
-    let current = settings();
-    let client_id = client_id()?;
-    if !current.enabled {
-        return None;
-    }
+/// Presencia que se está mostrando ahora. Cambiarla cierra la anterior.
+static CURRENT: Mutex<Option<Presence>> = Mutex::new(None);
+
+/// Muestra esta actividad en Discord en lugar de la anterior. Si Discord no
+/// está abierto, lo vuelve a intentar cada 15 s, así aparece en cuanto se
+/// abre. Nunca bloquea ni falla.
+pub fn show(info: PresenceInfo) {
+    let Some(client_id) = client_id() else { return };
     let (stop, stopped) = mpsc::channel::<()>();
     std::thread::spawn(move || {
-        let Some(mut stream) = connect() else { return };
-        let activity = activity_payload(&info, current.show_server, std::process::id());
-        if announce(stream.as_mut(), client_id, &activity).is_ok() {
-            let _ = stopped.recv();
+        let activity = activity_payload(&info, std::process::id());
+        loop {
+            if let Some(mut stream) = connect() {
+                if announce(stream.as_mut(), client_id, &activity).is_ok() {
+                    let _ = stopped.recv();
+                    return;
+                }
+            }
+            match stopped.recv_timeout(Duration::from_secs(15)) {
+                Err(mpsc::RecvTimeoutError::Timeout) => continue,
+                _ => return,
+            }
         }
     });
-    Some(Presence { stop })
+    if let Ok(mut current) = CURRENT.lock() {
+        *current = Some(Presence { stop });
+    }
+}
+
+/// Lo que se ve con el launcher abierto y sin jugar.
+pub fn show_launcher(app_version: &str) {
+    show(PresenceInfo {
+        in_game: false,
+        version: app_version.to_string(),
+        mode: None,
+        server: None,
+        started_at: now(),
+    });
+}
+
+pub fn now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_secs())
+        .unwrap_or(0)
 }
 
 #[cfg(test)]
@@ -240,6 +224,7 @@ mod tests {
 
     fn info(server: Option<&str>) -> PresenceInfo {
         PresenceInfo {
+            in_game: true,
             version: "1.21.11".into(),
             mode: Some("Bedwars".into()),
             server: server.map(str::to_string),
@@ -258,15 +243,23 @@ mod tests {
     }
 
     #[test]
-    fn server_address_is_hidden_unless_allowed() {
-        let hidden = activity_payload(&info(Some("play.example.org")), false, 7);
-        assert_eq!(hidden["args"]["activity"]["state"], "En un servidor");
-        assert!(!hidden.to_string().contains("play.example.org"));
-        let shown = activity_payload(&info(Some("play.example.org")), true, 7);
+    fn game_activity_shows_version_mode_and_server() {
+        let shown = activity_payload(&info(Some("play.example.org")), 7);
         assert_eq!(shown["args"]["activity"]["state"], "En play.example.org");
         assert_eq!(shown["args"]["activity"]["details"], "Minecraft 1.21.11 · Bedwars");
         assert_eq!(shown["args"]["activity"]["assets"]["large_image"], "logo");
         assert_eq!(shown["args"]["pid"], 7);
+        let solo = activity_payload(&info(None), 7);
+        assert_eq!(solo["args"]["activity"]["state"], "Un jugador");
+    }
+
+    #[test]
+    fn launcher_activity_names_the_launcher() {
+        let launcher = PresenceInfo { in_game: false, version: "1.0.3".into(), mode: None, server: None, started_at: 1 };
+        let payload = activity_payload(&launcher, 7);
+        assert_eq!(payload["args"]["activity"]["details"], "En el launcher");
+        assert_eq!(payload["args"]["activity"]["state"], "Valiand Client 1.0.3");
+        assert_eq!(payload["args"]["activity"]["assets"]["large_image"], "logo");
     }
 
     #[test]
@@ -282,7 +275,7 @@ mod tests {
     fn announce_speaks_the_ipc_protocol() {
         use std::os::unix::net::{UnixListener, UnixStream};
         let path = std::env::temp_dir().join(format!("valiand-discord-{}", std::process::id()));
-        let _ = fs::remove_file(&path);
+        let _ = std::fs::remove_file(&path);
         let listener = UnixListener::bind(&path).unwrap();
         let fake = std::thread::spawn(move || {
             let (mut stream, _) = listener.accept().unwrap();
@@ -295,11 +288,11 @@ mod tests {
             (opcode, activity)
         });
         let mut client = UnixStream::connect(&path).unwrap();
-        let payload = activity_payload(&info(None), false, 1);
+        let payload = activity_payload(&info(None), 1);
         announce(&mut client, "123456789012345678", &payload).unwrap();
         let (opcode, activity) = fake.join().unwrap();
         assert_eq!(opcode, 1);
         assert_eq!(activity["cmd"], "SET_ACTIVITY");
-        fs::remove_file(path).unwrap();
+        std::fs::remove_file(path).unwrap();
     }
 }

@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 
 export const SCHEMA = 1;
 const MODRINTH_API = "https://api.modrinth.com/v2";
-const USER_AGENT = "jjfrancoms/aureus-client network builder";
+const USER_AGENT = "jjfrancoms/Valiand-Client network builder";
 // Carpetas que el launcher acepta dentro de una instancia de servidor.
 export const MANAGED_ROOTS = ["mods", "config", "resourcepacks", "shaderpacks"];
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;

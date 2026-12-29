@@ -142,11 +142,8 @@ fn now() -> u64 {
         .as_secs()
 }
 pub(crate) fn data_root() -> Result<PathBuf, String> {
-    let path = dirs::config_dir()
-        .ok_or("No se localizó la carpeta de configuración")?
-        .join("Valiand Client");
-    fs::create_dir_all(&path).map_err(|e| e.to_string())?;
-    Ok(path)
+    // Misma carpeta que el resto del launcher, con el traslado desde Aureus.
+    crate::migration::data_dir()
 }
 fn instances_file() -> Result<PathBuf, String> {
     Ok(data_root()?.join("managed-instances.json"))

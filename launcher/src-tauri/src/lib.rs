@@ -21,6 +21,7 @@ pub mod content;
 pub mod discord;
 pub mod java_settings;
 pub mod logs;
+pub mod migration;
 pub mod modes;
 pub mod network;
 pub mod owner;
@@ -705,7 +706,7 @@ async fn check_launcher_update() -> Result<UpdateStatus, String> {
         .user_agent(concat!("Valiand-Client/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|e| e.to_string())?
-        .get("https://api.github.com/repos/jjfrancoms/aureus-client/releases/latest")
+        .get("https://api.github.com/repos/jjfrancoms/Valiand-Client/releases/latest")
         .send()
         .await
         .map_err(|e| e.to_string())?
@@ -728,7 +729,7 @@ async fn check_launcher_update() -> Result<UpdateStatus, String> {
         release_url: response
             .get("html_url")
             .and_then(|v| v.as_str())
-            .unwrap_or("https://github.com/jjfrancoms/aureus-client/releases")
+            .unwrap_or("https://github.com/jjfrancoms/Valiand-Client/releases")
             .into(),
         signed_install_required: true,
     })
@@ -771,16 +772,8 @@ fn remove_legacy_mod(mods: &Path) {
 }
 
 fn valiand_data_directory() -> Result<PathBuf, String> {
-    let base = dirs::config_dir().ok_or("No se pudo localizar la carpeta de configuración")?;
-    let path = base.join("Valiand Client");
-    // Antes el launcher se llamaba Aureus: la primera vez se mueve su carpeta
-    // para conservar instancias, mundos y ajustes.
-    let legacy = base.join("Aureus Launcher");
-    if !path.exists() && legacy.is_dir() {
-        let _ = fs::rename(&legacy, &path);
-    }
-    fs::create_dir_all(&path).map_err(|error| error.to_string())?;
-    Ok(path)
+    // Incluye el traslado desde Aureus Launcher (ver migration.rs).
+    migration::data_dir()
 }
 
 fn instances_path() -> Result<PathBuf, String> {
@@ -1840,13 +1833,11 @@ async fn launch_selected_minecraft(
         format!("Minecraft {version} iniciado"),
     );
     let presence_info = discord::PresenceInfo {
+        in_game: true,
         version: version.clone(),
         mode: modes::active_mode_label(&instance_id),
         server: server.as_ref().map(|value| value.display()),
-        started_at: SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|duration| duration.as_secs())
-            .unwrap_or(0),
+        started_at: discord::now(),
     };
     // «Mantener Valiand abierto» apagado: la ventana se oculta mientras se
     // juega y vuelve a aparecer cuando Minecraft se cierra.
@@ -1859,7 +1850,7 @@ async fn launch_selected_minecraft(
     let monitor = app.clone();
     let monitored_version = version.clone();
     std::thread::spawn(move || {
-        let presence = discord::start(presence_info);
+        discord::show(presence_info);
         let message = child
             .wait()
             .map(|status| {
@@ -1870,7 +1861,7 @@ async fn launch_selected_minecraft(
                 }
             })
             .unwrap_or_else(|error| error.to_string());
-        drop(presence);
+        discord::show_launcher(&monitor.package_info().version.to_string());
         if let Ok(mut value) = monitor.state::<RuntimeState>().game_pid.lock() {
             *value = None;
         }
@@ -2329,6 +2320,10 @@ pub fn run() {
         .manage(RuntimeState::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            discord::show_launcher(&app.package_info().version.to_string());
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             launcher_status,
             version_catalog,
@@ -2356,8 +2351,6 @@ pub fn run() {
             servers::save_server,
             servers::remove_server,
             servers::ping_server,
-            discord::discord_status,
-            discord::save_discord_settings,
             modes::list_game_modes,
             modes::save_game_mode,
             modes::apply_game_mode,

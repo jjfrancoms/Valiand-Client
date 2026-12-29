@@ -32,9 +32,9 @@ code-signing request requires explicit approval by the approver.
 
 ## Build provenance
 
-- Source repository: <https://github.com/jjfrancoms/aureus-client>
+- Source repository: <https://github.com/jjfrancoms/Valiand-Client>
 - Build workflow: [`.github/workflows/package.yml`](.github/workflows/package.yml)
-- Official downloads: <https://github.com/jjfrancoms/aureus-client/releases>
+- Official downloads: <https://github.com/jjfrancoms/Valiand-Client/releases>
 - Privacy policy: [`PRIVACY.md`](PRIVACY.md)
 
 The launcher verifies a published cryptographic hash for every file it

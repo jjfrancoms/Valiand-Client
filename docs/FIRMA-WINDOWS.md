@@ -21,10 +21,10 @@ workflow de releases funciona igual que antes y Windows sale sin firma.
 En https://signpath.org/apply completa la solicitud. Datos del proyecto:
 
 - Nombre: Valiand Client
-- Repositorio: https://github.com/jjfrancoms/aureus-client
+- Repositorio: https://github.com/jjfrancoms/Valiand-Client
 - Licencia: MIT
-- Descargas: https://github.com/jjfrancoms/aureus-client/releases
-- Política de firma: https://github.com/jjfrancoms/aureus-client/blob/main/CODE_SIGNING_POLICY.md
+- Descargas: https://github.com/jjfrancoms/Valiand-Client/releases
+- Política de firma: https://github.com/jjfrancoms/Valiand-Client/blob/main/CODE_SIGNING_POLICY.md
 - Sistema de compilación: GitHub Actions en runners alojados por GitHub
 - Qué se firma: el instalador NSIS (`*-setup.exe`) y el MSI de Windows
 
