@@ -231,7 +231,7 @@ pub(crate) fn detect_memory_mb() -> u64 {
     }
     #[cfg(target_os = "linux")]
     {
-        if let Ok(text) = fs::read_to_string("/proc/meminfo") {
+        if let Ok(text) = std::fs::read_to_string("/proc/meminfo") {
             return text
                 .lines()
                 .find(|l| l.starts_with("MemTotal:"))
