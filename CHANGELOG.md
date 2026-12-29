@@ -1,6 +1,6 @@
 # Changelog
 
-## Sin publicar
+## 1.0.1
 
 - Pantalla de bienvenida al abrir Valiand sin sesión: «Iniciar sesión con Microsoft» o jugar offline. El launcher aparece después de elegir.
 - Modo offline, disponible si en este equipo ya se inició sesión alguna vez con una cuenta que tenga Minecraft Java:
