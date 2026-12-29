@@ -157,6 +157,38 @@ pub struct NetworkIndex {
     #[serde(default)]
     pub news: Vec<NewsItem>,
     pub servers: Vec<ServerEntry>,
+    /// Invitación y botones de Discord que el owner edita en «Tu red».
+    #[serde(default, skip_serializing_if = "DiscordLinks::is_empty")]
+    pub discord: DiscordLinks,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiscordLinks {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invite: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub buttons: Vec<crate::discord::PresenceButton>,
+}
+
+impl DiscordLinks {
+    fn is_empty(&self) -> bool {
+        self.invite.is_none() && self.buttons.is_empty()
+    }
+}
+
+/// Solo invitaciones de Discord (discord.gg/… o discord.com/invite/…).
+pub fn valid_discord_invite(url: &str) -> bool {
+    let Ok(parsed) = reqwest::Url::parse(url.trim()) else { return false };
+    let code = match parsed.host_str() {
+        Some("discord.gg") => parsed.path().trim_matches('/'),
+        Some("discord.com") => parsed.path().strip_prefix("/invite/").unwrap_or("").trim_matches('/'),
+        _ => return false,
+    };
+    parsed.scheme() == "https"
+        && !code.is_empty()
+        && code.len() <= 32
+        && code.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -1078,6 +1110,8 @@ pub struct NetworkOverview {
     background: Option<String>,
     news: Vec<NewsItem>,
     servers: Vec<ServerCard>,
+    /// Invitación del servidor de Discord para el ícono de la barra superior.
+    discord_invite: Option<String>,
 }
 
 #[tauri::command]
@@ -1098,6 +1132,7 @@ pub async fn network_overview() -> Result<NetworkOverview, String> {
         }
     };
     let index = loaded.index;
+    crate::discord::set_buttons(index.discord.buttons.clone());
     let mut servers = Vec::new();
     for server in &index.servers {
         let instance_id = server_instance_id(&server.id);
@@ -1131,6 +1166,7 @@ pub async fn network_overview() -> Result<NetworkOverview, String> {
         from_cache: loaded.from_cache,
         error: None,
         name: index.name.clone(),
+        discord_invite: index.discord.invite.clone().filter(|url| valid_discord_invite(url)),
         accent: index.branding.accent.clone(),
         logo: branding_image(&client, &index.branding.logo, BrandingKind::Logo).await,
         background: branding_image(
@@ -1146,6 +1182,18 @@ pub async fn network_overview() -> Result<NetworkOverview, String> {
 
 #[cfg(test)]
 mod tests {
+    use super::valid_discord_invite;
+
+    #[test]
+    fn discord_invites_only_accept_discord_links() {
+        assert!(valid_discord_invite("https://discord.gg/uvfgdDteEP"));
+        assert!(valid_discord_invite("https://discord.com/invite/uvfgdDteEP/"));
+        assert!(!valid_discord_invite("http://discord.gg/abc"));
+        assert!(!valid_discord_invite("https://discord.gg.evil.example/abc"));
+        assert!(!valid_discord_invite("https://discord.com/channels/1"));
+        assert!(!valid_discord_invite("https://discord.gg/"));
+    }
+
     use super::valid_map_url;
 
     #[test]

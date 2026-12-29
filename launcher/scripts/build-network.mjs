@@ -267,6 +267,29 @@ function validateMapUrl(value, id) {
   return text;
 }
 
+// Discord (opcional): la invitación del servidor y hasta dos botones que se ven
+// en la actividad de los jugadores («Unirse al Discord», «Tienda»…).
+const DISCORD_INVITE = /^https:\/\/(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]{1,32}\/?$/;
+export function validateDiscord(value) {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "object" || Array.isArray(value)) fail(`network.json: "discord" debe ser un objeto`);
+  const invite = String(value.invite ?? "").trim();
+  if (invite && !DISCORD_INVITE.test(invite)) fail(`network.json: "discord.invite" debe ser una invitación como https://discord.gg/abc123`);
+  const buttons = value.buttons ?? [];
+  if (!Array.isArray(buttons) || buttons.length > 2) fail(`network.json: "discord.buttons" admite hasta 2 botones`);
+  const cleaned = buttons.map((button, index) => {
+    const label = String(button?.label ?? "").trim();
+    const url = String(button?.url ?? "").trim();
+    let parsed;
+    try { parsed = new URL(url); } catch { parsed = null; }
+    if (!label || [...label].length > 32) fail(`network.json: el botón ${index + 1} de Discord necesita un texto de hasta 32 caracteres`);
+    if (!parsed || parsed.protocol !== "https:" || !parsed.hostname || url.length > 512) fail(`network.json: el botón ${index + 1} de Discord necesita un enlace https`);
+    return { label, url };
+  });
+  if (!invite && !cleaned.length) return undefined;
+  return { ...(invite ? { invite } : {}), ...(cleaned.length ? { buttons: cleaned } : {}) };
+}
+
 export async function buildNetwork({ sourceDir, outDir, baseUrl, privateKeyPem, sequence, fetchImpl = fetch, generatedAt }) {
   const network = JSON.parse(await readFile(join(sourceDir, "network.json"), "utf8"));
   const networkName = String(network.name ?? "").trim();
@@ -328,6 +351,8 @@ export async function buildNetwork({ sourceDir, outDir, baseUrl, privateKeyPem, 
     news: validateNews(network.news, "network.json"),
     servers,
   };
+  const discord = validateDiscord(network.discord);
+  if (discord) index.discord = discord;
   const indexBytes = Buffer.from(`${JSON.stringify(index, null, 2)}\n`);
   const signature = sign(null, indexBytes, createPrivateKey(privateKeyPem));
   await writeFile(join(outDir, "network.json"), indexBytes);

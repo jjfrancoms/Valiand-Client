@@ -14,7 +14,9 @@ type OwnerNetwork = { branch: string; baseSha: string; network: NetworkConfig; s
 type News = { title: string; body: string; date: string };
 type Branding = { accent?: string | null; logo?: string | null; background?: string | null };
 type ModEntry = { project: string; version: string };
-type NetworkConfig = { name: string; branding?: Branding; news?: News[]; [key: string]: unknown };
+type PresenceButton = { label: string; url: string };
+type DiscordConfig = { invite?: string; buttons?: PresenceButton[] };
+type NetworkConfig = { name: string; branding?: Branding; news?: News[]; discord?: DiscordConfig; [key: string]: unknown };
 type ServerConfig = {
   name: string; description?: string; address: string; minecraft: string;
   loader: { type: string; version: string };
@@ -373,6 +375,7 @@ function changes(): string[] {
   if ((before.name ?? "") !== network.name) list.push(`Red: nombre "${network.name}"`);
   if (!same(before.branding ?? {}, network.branding ?? {})) list.push("Red: color, logo o fondo");
   if (!same(before.news ?? [], network.news ?? [])) list.push("Red: noticias actualizadas");
+  if (!same(before.discord ?? null, network.discord ?? null)) list.push("Red: Discord (invitación o botones)");
   for (const [id, server] of servers) {
     const prev = original.servers.find(item => item.id === id);
     if (!prev) { list.push(`${server.config.name || id}: servidor nuevo`); continue; }
@@ -445,6 +448,8 @@ function render() {
     mediaRow("logo", "Logo", "PNG, JPG o WebP, hasta 2 MB"),
     mediaRow("background", "Fondo de Inicio", "PNG, JPG, WebP o GIF hasta 2 MB; MP4 o WebM hasta 10 MB. Se usa si el jugador no puso su propia portada"));
 
+  const discordCard = discordEditor(net);
+
   const serverRows: Node[] = [];
   for (const [id, server] of servers) {
     const prev = original.servers.find(item => item.id === id);
@@ -471,8 +476,55 @@ function render() {
 
   coverCard ??= document.querySelector<HTMLElement>(".owner-cover");
   if (coverCard) coverCard.hidden = false;
-  const list = h("div", { class: "settings-list owner-list-view" }, red, serversCard, newsCard, ...(coverCard ? [coverCard] : []), publishCard);
+  const list = h("div", { class: "settings-list owner-list-view" }, red, discordCard, serversCard, newsCard, ...(coverCard ? [coverCard] : []), publishCard);
   root.replaceChildren(heading, list);
+}
+
+// ── Discord ────────────────────────────────────────────────────────────────
+// La invitación se usa en el ícono de Discord del launcher; los botones (hasta
+// dos) salen en la actividad de cada jugador en Discord. Los mismos límites se
+// comprueban al publicar y al armar la red.
+const DISCORD_INVITE = /^https:\/\/(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]{1,32}\/?$/;
+const httpsLink = (value: string) => {
+  try { const url = new URL(value); return url.protocol === "https:" && Boolean(url.hostname) && value.length <= 512; } catch { return false; }
+};
+
+function discordEditor(net: NetworkConfig) {
+  const current = net.discord ?? {};
+  let invite = current.invite ?? "";
+  const slots: PresenceButton[] = [0, 1].map(index => ({ label: current.buttons?.[index]?.label ?? "", url: current.buttons?.[index]?.url ?? "" }));
+  // Solo se guarda «discord» en network.json si hay algo escrito.
+  const save = () => {
+    const buttons = slots.filter(slot => slot.label.trim() || slot.url.trim()).map(slot => ({ label: slot.label.trim(), url: slot.url.trim() }));
+    const value: DiscordConfig = { ...(invite.trim() ? { invite: invite.trim() } : {}), ...(buttons.length ? { buttons } : {}) };
+    if (Object.keys(value).length) net.discord = value; else delete net.discord;
+    refreshPending();
+  };
+  const hint = () => h("small", { class: "setting-meta", "aria-live": "polite" });
+  const inviteHint = hint();
+  const checkInvite = () => {
+    const value = invite.trim();
+    inviteHint.textContent = !value ? "Sin invitación: el ícono de Discord usa la del launcher." : DISCORD_INVITE.test(value) ? "" : "Debe ser una invitación como https://discord.gg/abc123";
+    inviteHint.classList.toggle("owner-error", Boolean(value) && !DISCORD_INVITE.test(value));
+  };
+  const inviteInput = input(invite, value => { invite = value; checkInvite(); save(); }, { class: "setting-input", placeholder: "https://discord.gg/…", maxLength: 80, "aria-label": "Invitación de Discord" });
+  checkInvite();
+  const buttonRows = slots.map((slot, index) => {
+    const status = hint();
+    const check = () => {
+      const empty = !slot.label.trim() && !slot.url.trim();
+      const problem = empty ? "" : !slot.label.trim() || [...slot.label.trim()].length > 32 ? "Ponle un texto de hasta 32 caracteres." : !httpsLink(slot.url.trim()) ? "El enlace debe empezar con https://" : "";
+      status.textContent = empty ? "Vacío: no se muestra." : problem;
+      status.classList.toggle("owner-error", Boolean(problem));
+    };
+    const label = input(slot.label, value => { slot.label = value; check(); save(); }, { class: "setting-input", maxLength: 32, placeholder: index === 0 ? "Unirse al Discord" : "Tienda", "aria-label": `Texto del botón ${index + 1}` });
+    const url = input(slot.url, value => { slot.url = value; check(); save(); }, { class: "setting-input", maxLength: 512, placeholder: index === 0 ? "https://discord.gg/…" : "https://…", "aria-label": `Enlace del botón ${index + 1}` });
+    check();
+    return statusRow(`Botón ${index + 1}`, status, label, url);
+  });
+  return group("Discord", null,
+    statusRow("Invitación del servidor", inviteHint, inviteInput),
+    ...buttonRows);
 }
 
 function refreshPending() {

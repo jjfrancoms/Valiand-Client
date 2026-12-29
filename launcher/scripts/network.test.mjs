@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { assetName, buildNetwork, publicKeyFromPrivate, sha512, validateManagedPath, verifyNetwork } from "./build-network.mjs";
+import { assetName, buildNetwork, publicKeyFromPrivate, sha512, validateDiscord, validateManagedPath, verifyNetwork } from "./build-network.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = join(here, "fixtures", "network");
@@ -144,6 +144,19 @@ test("el mapa en vivo es opcional y solo acepta páginas http(s)", async () => {
     await rm(source, { recursive: true, force: true });
     await rm(out, { recursive: true, force: true });
   }
+});
+
+test("Discord: invitación y hasta dos botones https", () => {
+  assert.equal(validateDiscord(undefined), undefined);
+  assert.equal(validateDiscord({ invite: "", buttons: [] }), undefined);
+  assert.deepEqual(
+    validateDiscord({ invite: " https://discord.gg/abc ", buttons: [{ label: " Unirse ", url: "https://discord.gg/abc" }] }),
+    { invite: "https://discord.gg/abc", buttons: [{ label: "Unirse", url: "https://discord.gg/abc" }] },
+  );
+  assert.throws(() => validateDiscord({ invite: "https://evil.example/abc" }));
+  assert.throws(() => validateDiscord({ buttons: [{ label: "x", url: "http://a.b" }] }));
+  assert.throws(() => validateDiscord({ buttons: [{ label: "", url: "https://a.b" }] }));
+  assert.throws(() => validateDiscord({ buttons: [1, 2, 3].map(() => ({ label: "x", url: "https://a.b" })) }));
 });
 
 // Regenera la muestra que usan las pruebas de Rust: node scripts/network.test.mjs --write-fixture

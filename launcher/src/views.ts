@@ -18,8 +18,8 @@ export const pageCopy: Record<SectionName, [string, string]> = {
   owner: ["Owner", ""],
 };
 
-// Enlaces de la barra superior. Pega aquí la invitación de tu servidor de
-// Discord (https://discord.gg/…); mientras esté vacía, el ícono no se muestra.
+// Enlaces de la barra superior. Esta invitación se usa si la red no publicó la
+// suya en Owner › Tu red › Discord; vacía y sin la de la red, no hay ícono.
 export const DISCORD_INVITE_URL = "https://discord.gg/uvfgdDteEP";
 
 export const GITHUB_REPOSITORY_URL = "https://github.com/jjfrancoms/Valiand-Client";

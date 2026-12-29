@@ -333,3 +333,6 @@ body.welcome-active { overflow: hidden; }
 .welcome-note[hidden] { display: none; }
 .welcome-error { margin: 0; color: var(--danger-text); font-size: 12px; }
 .welcome-error:empty { display: none; }
+
+/* Owner › Discord: aviso en la misma fila si un dato no es válido. */
+.setting-meta.owner-error { color: var(--danger-soft); }

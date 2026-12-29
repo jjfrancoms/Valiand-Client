@@ -42,8 +42,11 @@ export function setupSettings() {
   }).catch(() => undefined);
   const openLink = (url: string) => openUrl(url).catch(error => showNotice(`No se pudo abrir el enlace: ${String(error)}`, "error"));
   const discord = el<HTMLButtonElement>("#open-discord");
-  discord.hidden = !isDiscordInvite(DISCORD_INVITE_URL);
-  discord.addEventListener("click", () => void openLink(DISCORD_INVITE_URL));
+  // La invitación que publicó la red (Owner › Tu red › Discord) manda; si no
+  // hay, se usa la del launcher.
+  const discordInvite = () => state.network?.discordInvite ?? DISCORD_INVITE_URL;
+  discord.hidden = !isDiscordInvite(discordInvite());
+  discord.addEventListener("click", () => void openLink(discordInvite()));
   el("#open-github").addEventListener("click", () => void openLink(GITHUB_REPOSITORY_URL));
   localStorage.removeItem("valiand.compact");
 
