@@ -14,6 +14,12 @@ export let hardwareRecommendation: HardwareProfile | null = null;
 
 export let hardwareDetection: Promise<void> | null = null;
 
+// «4 GB», «3,9 GB»: como mucho un decimal, aunque la instancia guarde una
+// cantidad que no es un número exacto de GB (por ejemplo, la que recomienda un
+// servidor de la red).
+export const formatMemory = (memoryMb: number) =>
+  `${(memoryMb / 1024).toLocaleString("es", { maximumFractionDigits: 1 })} GB`;
+
 export function setMemorySlider(memoryMb: number) {
   const gigabytes = Math.max(2, Math.min(16, Math.round(memoryMb / 1024)));
   el<HTMLInputElement>("#memory").value = String(gigabytes);

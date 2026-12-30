@@ -8,7 +8,7 @@ import { all, el } from "./dom";
 import { refreshLogList } from "./library-tools";
 import { rememberPersonalMode } from "./network-ui";
 import { showNotice, showToast, toolAction } from "./notice";
-import { refreshGameModes, showJavaSettings } from "./performance";
+import { formatMemory, refreshGameModes, showJavaSettings } from "./performance";
 
 export function applyStatus(status: Status) {
   el("#java-status").textContent = status.javaAvailable ? "Listo" : "No detectado";
@@ -195,8 +195,8 @@ export async function refreshManagedInstances(preferred?: string) {
   void refreshLogList();
   if (state.activeInstance) {
     el("#instance-name").textContent = state.activeInstance.name;
-    el<HTMLInputElement>("#memory").value = String(state.activeInstance.memoryMb / 1024);
-    el<HTMLOutputElement>("#memory-value").value = `${state.activeInstance.memoryMb / 1024} GB`;
+    el<HTMLInputElement>("#memory").value = String(Math.round(state.activeInstance.memoryMb / 1024));
+    el<HTMLOutputElement>("#memory-value").value = formatMemory(state.activeInstance.memoryMb);
   } else {
     el("#instance-name").textContent = `Minecraft ${state.selectedMinecraftVersion}`;
   }

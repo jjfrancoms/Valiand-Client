@@ -9,6 +9,7 @@ import { applyMinecraftSession } from "./accounts";
 import { all, el } from "./dom";
 import { localCover, setStageMedia } from "./home-media";
 import { failLaunch, launchLocked, launchRequestInProgress, launchStillWanted, lockLaunch, requestMinecraftLaunch, showLaunchProgress } from "./launch";
+import { formatMemory } from "./performance";
 import { showNotice, showToast } from "./notice";
 import { switchView } from "./views";
 
@@ -238,7 +239,7 @@ export async function playNetworkServer(server: NetworkServer) {
       result.disabled.length ? `${result.disabled.length} mods tuyos apartados en mods-desactivados` : "",
     ].filter(Boolean);
     if (result.memoryWarning) showNotice(result.memoryWarning, "error");
-    else showNotice(`${result.name} está al día${changes.length ? `: ${changes.join(", ")}` : ""}. Memoria: ${(result.memoryMb / 1024).toFixed(1)} GB.`, "success");
+    else showNotice(`${result.name} está al día${changes.length ? `: ${changes.join(", ")}` : ""}. Memoria: ${formatMemory(result.memoryMb)}.`, "success");
     state.pendingServer = { id: server.id, name: result.name, address: result.address };
     ready = true;
   } catch (error) {

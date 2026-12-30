@@ -9,6 +9,7 @@ import { all, el } from "./dom";
 import { syncBackgroundPlayback } from "./home-media";
 import { installMod } from "./instances";
 import { refreshLogList } from "./library-tools";
+import { formatMemory } from "./performance";
 import { networkModeActive, playNetworkServer, preferredNetworkServer } from "./network-ui";
 import { showNotice, showToast } from "./notice";
 
@@ -121,7 +122,7 @@ export async function requestMinecraftLaunch(existingSession?: number) {
     const dialog = el<HTMLDialogElement>("#launch-confirmation");
     el("#confirm-version").textContent = state.selectedMinecraftVersion;
     el("#confirm-instance").textContent = state.activeInstance?.name ?? state.selectedInstanceId;
-    el("#confirm-memory").textContent = `${Math.round((state.activeInstance?.memoryMb ?? Number(localStorage.getItem("valiand.memory") ?? "5") * 1024) / 1024)} GB`;
+    el("#confirm-memory").textContent = formatMemory(state.activeInstance?.memoryMb ?? Number(localStorage.getItem("valiand.memory") ?? "5") * 1024);
     el("#confirm-profile").textContent = state.activeInstance?.profile ?? localStorage.getItem("valiand.profile") ?? "Personalizado";
     el("#confirm-content").textContent = state.selectedContentCopy || "Se prepara al iniciar";
     el("#confirm-server-row").hidden = !state.pendingServer;

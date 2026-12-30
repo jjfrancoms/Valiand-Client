@@ -310,6 +310,7 @@ body.welcome-active { overflow: hidden; }
 .welcome-offline-form { display: flex; gap: 8px; }
 .welcome-offline-form[hidden] { display: none; }
 .welcome-offline-form input { flex: 1; min-width: 0; min-height: 40px; border: 1px solid var(--border); border-radius: 9px; padding: 0 12px; background: var(--surface-2); color: var(--text); font: inherit; }
+.welcome-offline-form input:disabled, .welcome-offline-form button:disabled { opacity: .45; cursor: not-allowed; }
 .welcome-note { margin: 0; color: var(--ui-text-3); font-size: 12px; line-height: 1.5; }
 .welcome-note[hidden] { display: none; }
 .welcome-error { margin: 0; color: var(--danger-text); font-size: 12px; }

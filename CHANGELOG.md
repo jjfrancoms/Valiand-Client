@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5
+
+- **Jugar como invitado:** la bienvenida muestra siempre «Jugar como invitado» con un nombre. El botón se activa cuando el nombre es válido (de 3 a 16 letras sin acentos, números o guion bajo) y explica dónde funciona: un jugador, LAN y servidores en modo offline. Igual que antes, solo se puede usar si en este equipo ya se inició sesión una vez con una cuenta que tenga Minecraft Java.
+- **Memoria asignada:** la memoria que recomienda un servidor se muestra redondeada («3,9 GB»), sin decimales de más.
+
 ## 1.0.4
 
 - **Cada acción tiene su propia vista:** Verificar, Ver copias, Analizar el último cierre, Diagnóstico, Registros y «Mods, packs y shaders» ya no se despliegan debajo de las herramientas ni te llevan hacia abajo. Cada una abre su pantalla con «← Biblioteca» (o Esc) y muestra ahí su resultado o su error. Si Minecraft se cierra con un error, el aviso ofrece «Ver registros».
