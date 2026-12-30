@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.6
+
+- **Jugar como invitado sin cuenta verificada:** ahora se puede iniciar una sesión offline con un nombre válido aunque nunca se haya iniciado sesión en este equipo con una cuenta de Minecraft Java. Para usar una cuenta guardada, se sigue buscando y validando su UUID.
+
 ## 1.0.5
 
 - **Jugar como invitado:** la bienvenida muestra siempre «Jugar como invitado» con un nombre. El botón se activa cuando el nombre es válido (de 3 a 16 letras sin acentos, números o guion bajo) y explica dónde funciona: un jugador, LAN y servidores en modo offline. Igual que antes, solo se puede usar si en este equipo ya se inició sesión una vez con una cuenta que tenga Minecraft Java.
