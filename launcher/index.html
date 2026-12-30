@@ -17,13 +17,14 @@
       <h1 id="welcome-title">Bienvenido</h1>
       <button id="welcome-login" class="primary welcome-primary" type="button">Iniciar sesión con Microsoft</button>
       <div id="welcome-offline" class="welcome-offline">
-        <div class="welcome-divider"><span>o juega offline</span></div>
+        <div class="welcome-divider"><span>o juega como invitado</span></div>
         <div id="welcome-offline-accounts" class="welcome-accounts"></div>
         <form id="welcome-offline-form" class="welcome-offline-form">
-          <input id="welcome-offline-name" maxlength="16" spellcheck="false" autocomplete="off" placeholder="Nombre para servidores offline" aria-label="Nombre para servidores offline" />
-          <button class="secondary" type="submit">Entrar offline</button>
+          <input id="welcome-offline-name" maxlength="16" spellcheck="false" autocomplete="off" placeholder="Nombre de invitado" aria-label="Nombre de invitado" aria-describedby="welcome-guest-help" />
+          <button id="welcome-guest" class="secondary" type="submit">Jugar como invitado</button>
         </form>
-        <p id="welcome-offline-locked" class="welcome-note" hidden>Offline se activa después de iniciar sesión una vez con una cuenta que tenga Minecraft Java.</p>
+        <p id="welcome-guest-help" class="welcome-note">De 3 a 16 letras sin acentos, números o guion bajo. Sirve para un jugador, LAN y servidores en modo offline; los servidores que verifican cuentas no lo aceptan.</p>
+        <p id="welcome-offline-locked" class="welcome-note" hidden>El modo invitado se activa después de iniciar sesión una vez en este equipo con una cuenta que tenga Minecraft Java.</p>
         <p id="welcome-error" class="welcome-error" role="alert"></p>
       </div>
     </div>

@@ -42,7 +42,10 @@ export async function showWelcome() {
   document.body.classList.add("welcome-active");
   let availability: OfflineAvailability = { available: false, accounts: [] };
   try { availability = await invoke<OfflineAvailability>("offline_availability"); } catch { /* se queda sin offline */ }
-  el("#welcome-offline-form").hidden = !availability.available;
+  // El invitado se ve siempre, pero solo se puede usar si este equipo ya
+  // verificó una cuenta con Minecraft Java.
+  el<HTMLInputElement>("#welcome-offline-name").disabled = !availability.available;
+  el("#welcome-guest-help").hidden = !availability.available;
   el("#welcome-offline-locked").hidden = availability.available;
   const accounts = el("#welcome-offline-accounts");
   accounts.replaceChildren(...availability.accounts.map(account => {
@@ -55,6 +58,15 @@ export async function showWelcome() {
   }));
   const name = el<HTMLInputElement>("#welcome-offline-name");
   name.value = localStorage.getItem("valiand.offlineName") ?? "";
+  updateGuestButton();
+}
+
+// Mismas reglas que Minecraft (y que el launcher al crear la sesión).
+const GUEST_NAME = /^[A-Za-z0-9_]{3,16}$/;
+
+export function updateGuestButton() {
+  const name = el<HTMLInputElement>("#welcome-offline-name");
+  el<HTMLButtonElement>("#welcome-guest").disabled = name.disabled || !GUEST_NAME.test(name.value.trim());
 }
 
 export async function startOffline(choice: { uuid?: string; username?: string }) {
@@ -63,7 +75,7 @@ export async function startOffline(choice: { uuid?: string; username?: string })
     const session = await invoke<MinecraftSession>("start_offline_session", { uuid: choice.uuid ?? null, username: choice.username ?? null });
     if (choice.username) localStorage.setItem("valiand.offlineName", session.username);
     applyMinecraftSession(session);
-    showToast(`Jugando offline como ${session.username}.`);
+    showToast(choice.username ? `Jugando como invitado: ${session.username}.` : `Jugando offline como ${session.username}.`);
   } catch (error) {
     el("#welcome-error").textContent = String(error);
   }
@@ -216,6 +228,7 @@ export function setupAccounts() {
     }
   })();
   el("#welcome-login").addEventListener("click", () => void login());
+  el("#welcome-offline-name").addEventListener("input", updateGuestButton);
   el<HTMLFormElement>("#welcome-offline-form").addEventListener("submit", event => {
     event.preventDefault();
     void startOffline({ username: el<HTMLInputElement>("#welcome-offline-name").value.trim() });
