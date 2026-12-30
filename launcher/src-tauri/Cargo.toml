@@ -1,6 +1,6 @@
 [package]
 name = "valiand-launcher"
-version = "1.0.5"
+version = "1.0.6"
 description = "Launcher general, seguro y optimizado para Minecraft Java"
 authors = ["Valiand Team"]
 edition = "2021"
