@@ -345,11 +345,10 @@ pub fn start_offline_session(
     uuid: Option<String>,
     auth: State<'_, AuthState>,
 ) -> Result<MinecraftSession, String> {
-    let accounts = read_account_summaries()?;
-    if accounts.is_empty() {
-        return Err("Para jugar offline, primero inicia sesión una vez con una cuenta que tenga Minecraft Java".into());
-    }
     let session = if let Some(uuid) = uuid {
+        // Si se pasa uuid, busca la cuenta guardada en el equipo.
+        // Si no existe, devuelve error (no se puede usar un uuid desconocido).
+        let accounts = read_account_summaries()?;
         let account = accounts
             .into_iter()
             .find(|account| account.uuid == uuid)
@@ -361,6 +360,8 @@ pub fn start_offline_session(
             offline: true,
         }
     } else {
+        // Sin uuid: se crea una identidad offline a partir del nombre.
+        // Ya NO se exige tener una cuenta de Minecraft guardada.
         let name = username.unwrap_or_default().trim().to_string();
         if !valid_offline_name(&name) {
             return Err("El nombre debe tener de 3 a 16 letras, números o guion bajo".into());
