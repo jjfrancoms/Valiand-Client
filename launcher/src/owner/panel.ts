@@ -31,6 +31,7 @@ export function setOwnerRoot(...children: Node[]) {
 
 export async function loadOwnerPanel(force = false) {
   if (!S.status.connected) { renderDisconnected(); return; }
+  if (S.publishing) { showPublishing(); return; }
   if (S.original && !force) { render(); return; }
   if (S.loading) return;
   S.loading = true;
@@ -98,6 +99,26 @@ export function primaryServerId(): string {
   return [...S.servers.keys()].sort()[0] ?? "";
 }
 
+// El que ya usan los jugadores: el que recibe este launcher y, si no se sabe,
+// el guardado en GitHub (que puede no haberse llegado a publicar).
+function publishedPrimaryId(): string {
+  const live = S.hooks.livePrimary();
+  if (live && S.original?.servers.some(server => server.id === live)) return live;
+  const ids = (S.original?.servers ?? []).map(server => server.id);
+  const marked = S.original?.network.primaryServer;
+  return marked && ids.includes(marked) ? marked : ids.sort()[0] ?? "";
+}
+
+// Mientras GitHub publica no se puede editar: el borrador se vuelve a leer al
+// terminar.
+export function showPublishing() {
+  setOwnerRoot(h("article", { class: "panel owner-publishing", role: "status" },
+    h("span", { class: "owner-spinner", "aria-hidden": "true" }),
+    h("div", {}, kicker(`PUBLICANDO · PASO ${S.progress.step} DE 3`), h("h3", { text: S.progress.action }),
+      h("ul", { class: "owner-publishing-list" }, ...S.progress.changes.map(text => h("li", { text }))),
+      h("p", { class: "muted-copy", text: "Puedes seguir usando el launcher: te avisamos al terminar." }))));
+}
+
 // ── Vista principal ────────────────────────────────────────────────────────
 export function render() {
   if (S.editing) { renderEditor(); return; }
@@ -125,10 +146,12 @@ export function render() {
     S.uploads.set(`branding/${name}`, { path: `branding/${name}`, contentBase64: await readBase64(file), size: file.size });
     net.branding![key] = `branding/${name}`;
     render();
+    S.hooks.toast(`${key === "logo" ? "Logo" : "Fondo"} cambiado. Falta publicar.`);
   }, net.branding?.[key] ? "Cambiar" : "Subir");
   const color = colorPicker(net.branding.accent, "#f5b942", value => {
     if (value) net.branding!.accent = value; else delete net.branding!.accent;
     render();
+    S.hooks.toast(value ? `Color cambiado a ${value}. Falta publicar.` : "Color quitado. Falta publicar.");
   });
   const mediaRow = (key: "logo" | "background", label: string, help: string) => {
     const picker = imagePicker(key);
@@ -149,15 +172,19 @@ export function render() {
 
   const serverRows: Node[] = [];
   const primary = primaryServerId();
+  const published = publishedPrimaryId();
+  const primarySaved = (S.original.network.primaryServer ?? "") === (net.primaryServer ?? "");
   for (const [id, server] of S.servers) {
     const prev = S.original.servers.find(item => item.id === id);
     const dirty = !prev || !same(prev.config, server.config) || [...S.uploads.keys(), ...S.removed].some(path => path.startsWith(`servers/${id}/`));
     serverRows.push(h("div", { class: "setting-row" },
       h("div", { class: "setting-main" }, h("strong", { text: server.config.name || id }),
         h("span", { class: `setting-meta${dirty ? " owner-dirty" : ""}`, text: `${server.config.address || "sin dirección"} · ${server.config.minecraft} · ${(server.config.modrinth ?? []).length} mods${dirty ? " · sin publicar" : ""}` })),
-      id === primary
-        ? h("span", { class: "state-pill good", text: "Principal", title: "PLAY entra a este servidor" })
-        : button("Hacer principal", "secondary", () => { net.primaryServer = id; render(); }, { title: "PLAY entrará a este servidor" }),
+      id === primary && id === published ? h("span", { class: "state-pill good", text: "Principal", title: "PLAY entra a este servidor" }) : null,
+      id === primary && id !== published ? h("span", { class: "state-pill owner-pending-primary", text: primarySaved ? "Principal · no publicado" : "Principal al publicar", title: primarySaved ? "Está guardado en GitHub, pero la publicación no terminó. Revísala en «Publicación»" : "Tus jugadores lo verán cuando publiques" }) : null,
+      id !== primary && id === published ? h("span", { class: "state-pill", text: "Principal ahora", title: "Es el que ven tus jugadores hasta que publiques" }) : null,
+      // Pide publicar enseguida: sin publicar, nadie ve el cambio.
+      id === primary ? null : button("Hacer principal", "secondary", () => { net.primaryServer = id; render(); S.hooks.toast(id === published ? `${server.config.name || id} sigue como principal.` : `${server.config.name || id} será el principal cuando publiques.`); if (changes().length) openPublishDialog(); }, { title: "PLAY entrará a este servidor" }),
       button("Editar", "secondary", () => openEditor(id))));
   }
   if (!serverRows.length) serverRows.push(h("div", { class: "setting-row setting-empty", text: "Todavía no tienes servidores." }));
@@ -166,7 +193,7 @@ export function render() {
     ...serverRows);
 
   const newsCard = group("Noticias",
-    button("Añadir noticia", "secondary", () => { net.news = [{ title: "Nueva noticia", body: "", date: new Date().toISOString().slice(0, 10) }, ...(net.news ?? [])].slice(0, 20); render(); }),
+    button("Añadir noticia", "secondary", () => { net.news = [{ title: "Nueva noticia", body: "", date: new Date().toISOString().slice(0, 10) }, ...(net.news ?? [])].slice(0, 20); render(); S.hooks.toast("Noticia añadida. Escríbela y publica."); }),
     newsEditor(net.news ??= [], render));
 
   const run = S.original.lastRun;
@@ -200,7 +227,7 @@ export function newsEditor(news: News[], rerender: () => void) {
         field("Título", input(item.title, value => { item.title = value; refreshPending(); }, { maxLength: 120 })),
         field("Fecha", input(item.date, value => { item.date = value; refreshPending(); }, { maxLength: 32, placeholder: "2026-12-13" }))),
       field("Texto", (() => { const area = h("textarea", { rows: 3, maxLength: 2000, value: item.body }) as HTMLTextAreaElement; area.addEventListener("input", () => { item.body = area.value; refreshPending(); }); return area; })()),
-      h("div", { class: "account-actions" }, button("Quitar", "danger", () => { news.splice(index, 1); rerender(); }))));
+      h("div", { class: "account-actions" }, button("Quitar", "danger", () => { news.splice(index, 1); rerender(); S.hooks.toast("Noticia quitada. Falta publicar."); }))));
   });
   if (!news.length) list.append(h("div", { class: "setting-row setting-empty", text: "Sin noticias." }));
   return list;

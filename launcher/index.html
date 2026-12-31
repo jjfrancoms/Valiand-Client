@@ -79,7 +79,7 @@
       </div>
       <header class="page-header">
         <div><p class="eyebrow">VALIAND CLIENT</p><h1 id="page-title">Inicio</h1><p id="page-description">Prepara Minecraft para jugar con Valiand.</p></div>
-        <div class="header-actions"><span class="version"><span id="launcher-version">v1.0.8</span> · <span class="selected-version-label">1.21.11</span></span></div>
+        <div class="header-actions"><span class="version"><span id="launcher-version">v1.0.9</span> · <span class="selected-version-label">1.21.11</span></span></div>
       </header>
 
       <div id="notice" class="notice" role="status" aria-live="polite"><span id="notice-text">Comprobando tu instalación…</span><button id="notice-action" class="secondary notice-action" type="button" hidden></button><button id="notice-close" class="notice-close" type="button" title="Cerrar aviso" aria-label="Cerrar aviso">×</button></div>
@@ -91,6 +91,7 @@
           <img id="custom-background" class="custom-background" alt="Imagen o GIF personalizado" hidden /><video id="custom-background-video" class="custom-background" muted loop playsinline preload="auto" aria-hidden="true" hidden></video>
           <div class="stage-overlay"></div>
           
+          <div id="stage-title" class="stage-title" hidden></div>
           <div class="stage-placeholder"><small>MINECRAFT <span class="selected-version-label">1.21.11</span></small><strong>Valiand</strong><span></span></div>
           <div class="stage-status"><strong id="health-label">REVISANDO</strong><small id="health-detail">Comprobando componentes</small><span id="java-status" hidden>Java…</span><span id="mc-status" hidden>Minecraft…</span><span id="mod-status" hidden>Valiand…</span></div>
           <div class="stage-launch"><div class="play-slot"><button class="primary play-action">PLAY</button><div id="launch-progress" class="launch-progress" role="status" aria-live="polite" hidden><p id="launch-detail">Comprobando componentes…</p><div class="launch-progress-head"><strong id="launch-stage">Preparando</strong><span id="launch-percent">0%</span></div><div class="launch-progress-track"><span id="launch-progress-bar"></span></div><button id="cancel-launch" class="launch-cancel" type="button" title="Cancelar inicio" aria-label="Cancelar inicio"><i data-lucide="x" aria-hidden="true"></i></button></div></div><button id="kill-game" class="secondary danger-action" hidden><i data-lucide="power" aria-hidden="true"></i><span>Cerrar Minecraft</span></button></div>
@@ -233,7 +234,7 @@
             <h4 class="settings-group-title">Avanzado</h4>
             <div class="settings-group-body">
               <div class="setting-row"><i data-lucide="trash-2" aria-hidden="true"></i><div class="setting-main"><strong>Archivos temporales</strong></div><button id="clean-caches" class="secondary">Limpiar</button></div>
-              <div class="setting-row"><i data-lucide="info" aria-hidden="true"></i><div class="setting-main"><strong id="launcher-about-version">Valiand Client 1.0.8</strong></div><code id="client-id" class="setting-value" title="ID de este equipo, para soporte">Cargando…</code></div>
+              <div class="setting-row"><i data-lucide="info" aria-hidden="true"></i><div class="setting-main"><strong id="launcher-about-version">Valiand Client 1.0.9</strong></div><code id="client-id" class="setting-value" title="ID de este equipo, para soporte">Cargando…</code></div>
             </div>
           </section>
         </div>
@@ -297,7 +298,7 @@
         <span class="panel-kicker">PUBLICAR</span>
         <h2>¿Publicar para tus jugadores?</h2>
         <div id="owner-publish-body">
-          <p>Estos cambios se guardan en GitHub y la Action los firma. Tus jugadores los reciben al pulsar Jugar.</p>
+          <p>Estos cambios se guardan en GitHub y se firman. Tu Inicio se actualiza al terminar y tus jugadores los ven al abrir Valiand.</p>
           <div id="owner-publish-summary" class="launch-summary owner-summary"></div>
         </div>
         <div id="owner-publish-progress" hidden>

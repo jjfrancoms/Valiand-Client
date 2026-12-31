@@ -13,7 +13,7 @@ import { checkForValiandUpdate, setupUpdater } from "./updater";
 import { displayBackground, loadAsset, setupHomeMedia, startHomePreview } from "./home-media";
 import { displaySkin, setupSkin } from "./skin-ui";
 import { refreshAccounts, setupAccounts } from "./accounts";
-import { refreshNetwork, setupNetwork } from "./network-ui";
+import { publishedSequence, refreshNetwork, setupNetwork, showPublishedNetwork } from "./network-ui";
 import { refreshRuntime, setupLaunch } from "./launch";
 import { loadSelectedVersion, loadVersionCatalog, refresh, refreshManagedInstances, setupInstances } from "./instances";
 import { setupLibraryTools } from "./library-tools";
@@ -58,7 +58,13 @@ window.addEventListener("DOMContentLoaded", async () => {
     publishedBranding: () => ({ logo: state.network?.logo ?? null, background: state.network?.background ?? null }),
     publishedServer: id => {
       const server = state.network?.servers.find(item => item.id === id);
-      return { logo: server?.logo ?? null, background: server?.background ?? null };
+      return { logo: server?.logo ?? null, background: server?.background ?? null, title: server?.titleImage ?? null };
+    },
+    livePrimary: () => state.network?.error ? null : state.network?.primaryServer ?? null,
+    publishedSequence,
+    showPublished: async previous => {
+      const overview = await showPublishedNetwork(previous);
+      return overview && { primary: overview.servers.find(server => server.id === overview.primaryServer)?.name ?? null };
     },
     previewHome: startHomePreview,
   }).catch(error => console.error("owner", error));

@@ -51,11 +51,15 @@ pub struct ServerCard {
     pub(crate) file_count: usize,
     pub(crate) synced: bool,
     pub(crate) map_url: Option<String>,
+    pub(crate) title: Option<TitleStyle>,
+    pub(crate) title_image: Option<String>,
 }
 
 #[derive(Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct NetworkOverview {
+    /// Número de la publicación: sube con cada una.
+    pub(crate) sequence: u64,
     pub(crate) configured: bool,
     pub(crate) from_cache: bool,
     pub(crate) error: Option<String>,
@@ -120,6 +124,13 @@ pub async fn network_overview() -> Result<NetworkOverview, String> {
                 .map_url
                 .clone()
                 .filter(|url| valid_map_url(url).is_some()),
+            title: server.title.clone(),
+            title_image: match &server.title {
+                Some(title) if title.enabled => {
+                    branding_image(&client, &title.image, BrandingKind::Logo).await
+                }
+                _ => None,
+            },
         });
     }
     let primary_server = index
@@ -129,6 +140,7 @@ pub async fn network_overview() -> Result<NetworkOverview, String> {
         .or_else(|| servers.first().map(|server| server.id.clone()));
     Ok(NetworkOverview {
         configured: true,
+        sequence: index.sequence,
         from_cache: loaded.from_cache,
         primary_server,
         error: None,

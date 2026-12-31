@@ -19,4 +19,8 @@ export const S = {
   removed: new Set<string>(),
   editing: null as { id: string; snapshot: string; isNew: boolean; uploads: Map<string, Upload>; removed: Set<string>; baseline?: string } | null,
   loading: false,
+  // Entre el commit y el final de la publicación.
+  publishing: false,
+  /** Lo que se está publicando y la acción en curso, para contarlo en el panel. */
+  progress: { changes: [] as string[], step: 1, action: "" },
 };

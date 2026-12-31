@@ -5,6 +5,7 @@ import { Lock, Puzzle } from "lucide";
 import { confirmAction } from "../dialogs";
 import { S } from "./state";
 import { brandingName, safeFileName, serverBrandingPreview } from "./branding";
+import { titleEditor } from "./title";
 import { newsEditor, parkCover, render } from "./panel";
 import type { GameVersion, LoaderVersion, ModProject, ModVersion, ModrinthHit, PingStatus, ServerConfig } from "./types";
 import { button, el, filePicker, group, h, input, kicker, modIcon, modInfo, modInfoAsked, readBase64, row, setGrid, sizeLabel, statusRow, switchTile } from "./ui";
@@ -229,7 +230,7 @@ export function renderEditor() {
   const textInput = (value: string, oninput: (value: string) => void, props: Record<string, unknown> = {}) =>
     input(value, oninput, { class: "setting-input", ...props });
   const general = group("General", null,
-    row("Nombre", textInput(config.name, value => { config.name = value; drawCard(); }, { maxLength: 48, "aria-label": "Nombre" })),
+    row("Nombre", textInput(config.name, value => { config.name = value; drawCard(); titleCard.refresh(); }, { maxLength: 48, "aria-label": "Nombre" })),
     row("Identificador", (() => {
       const node = idInput ?? h("input", { value: id, disabled: true });
       node.classList.add("setting-input");
@@ -243,6 +244,7 @@ export function renderEditor() {
     row("Descripción", textInput(config.description ?? "", value => { config.description = value; drawCard(); }, { maxLength: 240, "aria-label": "Descripción" })),
     row("Mapa en vivo", textInput(config.mapUrl ?? "", value => { const url = value.trim(); if (url) config.mapUrl = url; else delete config.mapUrl; drawCard(); },
       { maxLength: 300, placeholder: "Opcional: squaremap, BlueMap o Dynmap", title: "Tus jugadores la abren con el botón «Mapa» de la tarjeta del servidor", "aria-label": "Mapa en vivo" })));
+  const titleCard = titleEditor(id, config, () => refreshBar());
   mcSelect.classList.add("setting-input");
   loaderSelect.classList.add("setting-input");
 
@@ -280,7 +282,7 @@ export function renderEditor() {
           actions.replaceChildren(select, remove);
         } catch (error) { S.hooks.notice(String(error), "error"); pin.disabled = false; }
       });
-      const remove = button("Quitar", "danger", () => { config.modrinth!.splice(index, 1); drawMods(); });
+      const remove = button("Quitar", "danger", () => { config.modrinth!.splice(index, 1); drawMods(); S.hooks.toast(`${modInfo.get(mod.project)?.title ?? mod.project} quitado. Guarda y publica.`); });
       actions.append(pin, remove);
       const info = modInfo.get(mod.project);
       return h("div", { class: "setting-row" },
@@ -308,6 +310,7 @@ export function renderEditor() {
           modInfo.set(hit.slug, { title: hit.title, iconUrl });
           if (!(config.modrinth ?? []).some(mod => mod.project === hit.slug)) config.modrinth!.push({ project: hit.slug, version: "latest" });
           drawMods(); results.hidden = true; search.value = "";
+          S.hooks.toast(`${hit.title} añadido. Guarda y publica.`);
         })));
       }));
       if (!hits.length) results.replaceChildren(h("div", { class: "setting-row setting-empty", text: `Sin resultados para Fabric ${config.minecraft}.` }));
@@ -334,6 +337,7 @@ export function renderEditor() {
         const full = `servers/${id}/${file.path}`;
         if (file.pending) S.uploads.delete(full); else S.removed.add(full);
         drawFiles();
+        S.hooks.toast(`${file.path.split("/").pop()} quitado. Guarda y publica.`);
       })));
     fileRows.replaceChildren(...FILE_GROUPS.flatMap(fileGroup => {
       const inGroup = rows.filter(file => file.path.startsWith(`${fileGroup.prefix}/`));
@@ -345,12 +349,15 @@ export function renderEditor() {
   };
   drawFiles();
   const files = group("Archivos propios", null, h("div", { class: "setting-row" }, target, filePicker("", true, async picked => {
+    let added = 0;
     for (const file of picked) {
       if (file.size > 50 * 1024 * 1024) { S.hooks.notice(`${file.name} supera 50 MB.`, "error"); continue; }
       const path = `servers/${id}/${target.value}/${safeFileName(file.name)}`;
       S.uploads.set(path, { path, contentBase64: await readBase64(file), size: file.size });
+      added += 1;
     }
     drawFiles();
+    if (added) S.hooks.toast(`${added} archivo${added === 1 ? " añadido" : "s añadidos"}. Guarda y publica.`);
   }, "Subir archivos", "primary")), fileRows);
 
   // Vista de la tarjeta tal como sale en Inicio: se actualiza con cada cambio.
@@ -399,6 +406,7 @@ export function renderEditor() {
       preview.hidden = false;
       pickerButton.textContent = "Cambiar";
       drawCard(); drawThumb(); refreshBar();
+      S.hooks.toast(`${key === "logo" ? "Logo" : "Fondo"} cambiado. Guarda y publica.`);
     }, config.branding?.[key] ? "Cambiar" : "Subir");
     picker.title = help;
     const pickerButton = picker.querySelector("button")!;
@@ -411,7 +419,7 @@ export function renderEditor() {
   drawCard(); drawThumb();
 
   const newsCard = group("Noticias del servidor",
-    button("Añadir noticia", "secondary", () => { config.news = [{ title: "Nueva noticia", body: "", date: new Date().toISOString().slice(0, 10) }, ...(config.news ?? [])].slice(0, 20); renderEditor(); }),
+    button("Añadir noticia", "secondary", () => { config.news = [{ title: "Nueva noticia", body: "", date: new Date().toISOString().slice(0, 10) }, ...(config.news ?? [])].slice(0, 20); renderEditor(); S.hooks.toast("Noticia añadida. Escríbela, guarda y publica."); }),
     newsEditor(config.news, renderEditor));
 
   const danger = group("Zona de peligro", null, row("Eliminar servidor",
@@ -424,10 +432,11 @@ export function renderEditor() {
       if (S.network?.primaryServer === id) delete S.network.primaryServer;
       S.editing = null;
       render();
+      S.hooks.toast(`${config.name || id} se quitará cuando publiques.`);
     })));
 
   // Una sola columna de grupos, como Ajustes y Tu red.
-  const columns = h("div", { class: "settings-list owner-list-view" }, general, look, memory, mods, files, newsCard, ...(unsaved ? [] : [danger]));
+  const columns = h("div", { class: "settings-list owner-list-view" }, general, titleCard.node, look, memory, mods, files, newsCard, ...(unsaved ? [] : [danger]));
   const editor = h("div", { class: "owner-editor" }, back, heading, columns, editorBar);
   // Los campos cambian config directamente; tras cada edición se recalcula el aviso.
   for (const type of ["input", "change"]) editor.addEventListener(type, () => setTimeout(refreshBar));

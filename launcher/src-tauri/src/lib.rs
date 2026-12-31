@@ -67,6 +67,8 @@ pub(crate) fn unix_now() -> u64 {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(network::freeze_prototype())
+        .plugin(network::title_maker())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(auth::AuthState::default())
@@ -151,6 +153,7 @@ pub fn run() {
             owner::owner_publish_status,
             owner::owner_mod_versions,
             network::open_server_map,
+            network::open_title_maker,
             owner::owner_loader_versions,
             owner::owner_mod_projects,
             network_sync::sync_network_server

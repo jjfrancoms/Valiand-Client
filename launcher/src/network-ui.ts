@@ -1,6 +1,7 @@
 // Red de servidores: servidor principal, vista de Noticias, marca y
 // preparación previa.
 
+import { showTitle } from "./title3d";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { MinecraftSession, LaunchProgress, ServerStatus, NewsItem, NetworkServer, NetworkOverview, NetworkSyncResult } from "./types";
@@ -49,6 +50,10 @@ export function updateNetworkStage() {
     subtitle.textContent = "";
     subtitle.title = "";
   }
+  // El nombre va arriba como título 3D; si no se puede dibujar o el owner lo
+  // apagó, se queda como texto encima de PLAY.
+  const shown = showTitle(el("#stage-title"), title.textContent ?? "", server?.title, server?.titleImage);
+  el(".launcher-stage").classList.toggle("has-title", shown);
 }
 
 // Estado del servidor principal para el subtítulo de Inicio: si contesta y,
@@ -185,9 +190,30 @@ export function renderNetwork(overview: NetworkOverview) {
   else updateNewsDot();
 }
 
-export async function refreshNetwork() {
+// Número de la publicación que hay ahora mismo en internet.
+export async function publishedSequence(): Promise<number> {
+  const known = state.network?.sequence ?? 0;
+  try { return Math.max(known, (await invoke<NetworkOverview>("network_overview")).sequence ?? 0); } catch { return known; }
+}
+
+// Tras publicar, espera a que la red nueva esté disponible y la muestra en
+// Inicio sin reiniciar. Devuelve null si no llegó a tiempo.
+export async function showPublishedNetwork(previous: number): Promise<NetworkOverview | null> {
+  for (let attempt = 0; attempt < 24; attempt += 1) {
+    if (attempt) await new Promise(resolve => setTimeout(resolve, 5000));
+    try {
+      const overview = await invoke<NetworkOverview>("network_overview");
+      if (overview.error || overview.fromCache || (overview.sequence ?? 0) <= previous) continue;
+      await refreshNetwork(overview);
+      return overview;
+    } catch { /* se vuelve a intentar */ }
+  }
+  return null;
+}
+
+export async function refreshNetwork(loaded?: NetworkOverview) {
   try {
-    state.network = await invoke<NetworkOverview>("network_overview");
+    state.network = loaded ?? await invoke<NetworkOverview>("network_overview");
     renderNetwork(state.network);
     if (state.network.configured && !state.network.error) applyNetworkBranding(state.network);
   } catch (error) {

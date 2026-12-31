@@ -46,6 +46,16 @@ export function serverBrandingPreview(id: string, config: ServerConfig, key: "lo
   return S.hooks.publishedServer(id)[key];
 }
 
+// El título ya hecho (Blockbench o una imagen propia) de un servidor.
+export function serverTitlePreview(id: string, config: ServerConfig): string | null {
+  const ref = config.title?.image;
+  if (!ref) return null;
+  const upload = S.uploads.get(`servers/${id}/${ref}`);
+  if (upload) return `data:${MEDIA_TYPES[ref.split(".").pop()!.toLowerCase()] ?? "image/png"};base64,${upload.contentBase64}`;
+  if (ref !== S.original?.servers.find(item => item.id === id)?.config.title?.image) return null;
+  return S.hooks.publishedServer(id).title;
+}
+
 // Abre el Inicio tal como lo verán los jugadores con el borrador actual:
 // nombre, color, logo y fondo juntos.
 export function previewHome(focus: "logo" | "background") {

@@ -82,6 +82,7 @@ Los cambios sin publicar viven solo en el panel abierto: si cierras el launcher 
    | `includeAureusMod` | `true` para incluir el mod de Valiand (HUD y optimización) en 1.21.11 |
    | `exclusiveMods` | `true` (recomendado): los `.jar` que el jugador añada por su cuenta se apartan a `mods-desactivados`, nunca se borran |
    | `branding` | `logo` y `background` del servidor. El color es uno solo para toda la red: `branding.accent` de `network.json` |
+   | `title` | Título 3D de Inicio (opcional). `image` es una imagen ya hecha, por ejemplo `branding/titulo.png` (PNG o WebP, hasta 2 MB). Sin `image`, el launcher lo dibuja con `letters`, `texture`, `depth`, `top`, `bottom`, `border`, `outline` y `subtitle`. Con `"enabled": false` se ve el nombre como texto. Es más fácil desde el panel Owner |
    | `news` | Noticias del servidor: `title`, `body`, `date` |
 
 3. Archivos propios:

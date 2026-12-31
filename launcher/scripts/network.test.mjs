@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { assetName, buildNetwork, publicKeyFromPrivate, sha512, validateDiscord, validatePrimaryServer, validateManagedPath, verifyNetwork } from "./build-network.mjs";
+import { assetName, buildNetwork, publicKeyFromPrivate, sha512, validateDiscord, validatePrimaryServer, validateManagedPath, verifyNetwork, validateTitle } from "./build-network.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = join(here, "fixtures", "network");
@@ -174,3 +174,21 @@ if (process.argv.includes("--write-fixture")) {
   await build(target);
   console.log(`Muestra escrita en ${target}. Clave pública de prueba: ${publicKeyFromPrivate(TEST_PRIVATE_KEY)}`);
 }
+
+test("el título 3D es opcional y solo acepta opciones y colores conocidos", async () => {
+  assert.equal(validateTitle(undefined, "lobby"), undefined);
+  assert.deepEqual(validateTitle({ subtitle: " Survival ", letters: "ancha", texture: "lava", depth: "mucha", top: "#ffb347", bottom: "#b3201a", border: "#210606", outline: null, extra: 1 }, "lobby"),
+    { enabled: true, subtitle: "Survival", letters: "ancha", texture: "lava", depth: "mucha", top: "#ffb347", bottom: "#b3201a", border: "#210606", outline: null });
+  assert.throws(() => validateTitle({ texture: "../../x" }, "lobby"), /title\.texture/);
+  assert.throws(() => validateTitle({ top: "url(x)" }, "lobby"), /title\.top/);
+  assert.throws(() => validateTitle({ subtitle: "x".repeat(25) }, "lobby"), /subtitle/);
+  assert.equal(validateTitle({ image: "branding/titulo.png" }, "lobby").image, "branding/titulo.png");
+  for (const image of ["../titulo.png", "branding/../../x.png", "branding/titulo.svg", 5]) assert.throws(() => validateTitle({ image }, "lobby"), /title\.image/);
+  // Las opciones del generador y las del launcher tienen que ser las mismas.
+  const source = await readFile(new URL("../src/title3d.ts", import.meta.url), "utf8");
+  for (const [name, key] of [["LETTERS", "letters"], ["TEXTURES", "texture"], ["DEPTHS", "depth"]]) {
+    const ids = [...source.match(new RegExp(`export const ${name}[^{]*\\{([^}]*)\\}`))[1].matchAll(/(\w+):/g)].map(match => match[1]);
+    assert.ok(ids.length >= 3);
+    for (const id of ids) assert.equal(validateTitle({ [key]: id }, "lobby")[key], id);
+  }
+});

@@ -21,12 +21,14 @@ mod overview;
 mod sync;
 #[cfg(test)]
 mod tests;
+mod title_maker;
 mod validate;
 
 pub use fetch::*;
 pub use index::*;
 pub use overview::*;
 pub use sync::*;
+pub use title_maker::*;
 pub use validate::*;
 
 pub const SCHEMA: u32 = 1;

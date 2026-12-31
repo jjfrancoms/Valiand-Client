@@ -363,3 +363,10 @@ body.home-active .view-tabs { display: none; }
   .sidebar.rail { height: var(--app-h); padding: 12px 0; grid-template-columns: none; }
   main, body.home-active main, .launcher-stage { height: var(--app-h); }
 }
+
+/* Publicación en curso en «Tu red» */
+.owner-publishing { display: flex; align-items: center; gap: 18px; }
+.owner-publishing-list { margin: 8px 0; padding-left: 18px; font-size: 13px; }
+.owner-spinner { flex: none; width: 22px; height: 22px; border: 2px solid var(--warning); border-right-color: transparent; border-radius: 50%; animation: owner-spin .9s linear infinite; }
+.owner-pending-primary { color: var(--warning); }
+@media (prefers-reduced-motion: reduce) { .owner-spinner { animation-duration: 3s; } }
