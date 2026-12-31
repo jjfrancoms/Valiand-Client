@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.7
+
+- **Modo invitado sin inicio previo:** ahora puedes entrar con un nombre offline aunque nunca hayas iniciado sesión con Microsoft en este equipo.
+
 ## 1.0.6
 
 - **Jugar como invitado sin cuenta verificada:** ahora se puede iniciar una sesión offline con un nombre válido aunque nunca se haya iniciado sesión en este equipo con una cuenta de Minecraft Java. Para usar una cuenta guardada, se sigue buscando y validando su UUID.
