@@ -159,6 +159,9 @@ pub fn validate_index(config: &NetworkConfig, index: &NetworkIndex) -> Result<()
         }
         check_ref(config, &server.manifest, MAX_MANIFEST_BYTES, &server.id)?;
         check_branding(config, &server.branding, &server.id)?;
+        if let Some(image) = server.title.as_ref().and_then(|title| title.image.as_ref()) {
+            check_ref(config, image, MAX_IMAGE_BYTES, &server.id)?;
+        }
         check_news(&server.news, &server.id)?;
         if let Some(map) = &server.map_url {
             if valid_map_url(map).is_none() {

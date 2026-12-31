@@ -40,6 +40,7 @@ export async function publish() {
   if (S.network.branding?.logo) referenced.add(String(S.network.branding.logo));
   if (S.network.branding?.background) referenced.add(String(S.network.branding.background));
   for (const [id, server] of S.servers) for (const key of ["logo", "background"] as const) if (server.config.branding?.[key]) referenced.add(`servers/${id}/${server.config.branding[key]}`);
+  for (const [id, server] of S.servers) if (server.config.title?.image) referenced.add(`servers/${id}/${server.config.title.image}`);
   const finalUploads = [...S.uploads.values()].filter(upload => !isBranding(upload.path) || referenced.has(upload.path));
   try {
     const result = await invoke<{ commitSha: string; commitUrl: string | null }>("owner_publish", {

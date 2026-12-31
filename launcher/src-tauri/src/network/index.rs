@@ -52,6 +52,38 @@ pub struct ServerEntry {
     /// Página del mapa en vivo (squaremap, BlueMap, Dynmap…), si el owner la puso.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub map_url: Option<String>,
+    /// Aspecto del título 3D de Inicio; sin él se usa el normal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<TitleStyle>,
+}
+
+/// Opciones del título 3D. El launcher las dibuja (src/title3d.ts) y usa el
+/// valor normal en las que no reconozca, así una red nueva no rompe un
+/// launcher viejo.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct TitleStyle {
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+    #[serde(default)]
+    pub subtitle: String,
+    #[serde(default)]
+    pub letters: String,
+    #[serde(default)]
+    pub texture: String,
+    #[serde(default)]
+    pub depth: String,
+    #[serde(default)]
+    pub top: String,
+    #[serde(default)]
+    pub bottom: String,
+    #[serde(default)]
+    pub border: String,
+    #[serde(default)]
+    pub outline: Option<String>,
+    /// Título ya hecho (por ejemplo en Blockbench); si está, se ve este.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image: Option<FileRef>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

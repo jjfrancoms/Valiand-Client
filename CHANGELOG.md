@@ -1,5 +1,12 @@
 # Changelog
 
+## Sin publicar
+
+- **Título 3D del servidor en Inicio:** el nombre del servidor principal se ve en letras de bloque arriba de la vista. En Owner › servidor › Título en Inicio se elige entre tres formas:
+  - **Crear en Blockbench:** abre la web oficial de Blockbench con el plugin Minecraft Title Generator y el nombre ya escrito, y trae de vuelta el título terminado. El plugin, sus letras y sus texturas se cargan siempre desde Blockbench; Valiand no los incluye.
+  - **Estilo rápido:** lo dibuja el launcher, con letras, textura, profundidad, colores y una segunda línea.
+  - **Subir imagen:** un PNG o WebP propio, hasta 2 MB.
+
 ## 1.0.8
 
 - **Actualizar sin iniciar sesión:** la bienvenida tiene un botón en la esquina superior derecha para buscar, descargar e instalar la versión nueva de Valiand aunque todavía no tengas una cuenta. Muestra el avance de la descarga y, si algo falla, el motivo y la opción de reintentar.

@@ -1,5 +1,7 @@
 // Tipos que devuelve el núcleo en Rust (comandos de Tauri).
 
+import type { TitleStyle } from "./title3d";
+
 export type Status = { clientId: string; minecraftVersion: string; minecraftDirectory: string | null; modInstalled: boolean; javaAvailable: boolean; fabricInstalled: boolean; fabricApiInstalled: boolean };
 export type LoginStart = { authorizationUrl: string };
 export type MinecraftSession = { username: string; uuid: string; offline?: boolean };
@@ -29,7 +31,7 @@ export type JavaPreset = { id: string; label: string; memoryMb: number; jvmArgs:
 export type LogFile = { id: string; label: string; kind: string; modified: number; size: number };
 export type LogContent = { id: string; label: string; text: string; truncated: boolean; size: number };
 export type NewsItem = { title: string; body: string; date: string };
-export type NetworkServer = { id: string; instanceId: string; name: string; description: string; address: string; minecraft: string; accent: string | null; logo: string | null; background: string | null; news: NewsItem[]; fileCount: number; synced: boolean; mapUrl?: string | null };
+export type NetworkServer = { id: string; instanceId: string; name: string; description: string; address: string; minecraft: string; accent: string | null; logo: string | null; background: string | null; news: NewsItem[]; fileCount: number; synced: boolean; mapUrl?: string | null; title?: TitleStyle | null; titleImage?: string | null };
 export type NetworkOverview = { configured: boolean; fromCache: boolean; error: string | null; name: string; accent: string | null; logo: string | null; background: string | null; news: NewsItem[]; servers: NetworkServer[]; discordInvite?: string | null; primaryServer?: string | null };
 export type NetworkSyncResult = { instanceId: string; name: string; address: string; minecraft: string; downloaded: number; unchanged: number; removed: number; disabled: string[]; memoryMb: number; memoryWarning: string | null };
 export type SectionName = "home" | "news" | "instances" | "performance" | "account" | "settings" | "owner";

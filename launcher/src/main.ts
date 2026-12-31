@@ -58,7 +58,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     publishedBranding: () => ({ logo: state.network?.logo ?? null, background: state.network?.background ?? null }),
     publishedServer: id => {
       const server = state.network?.servers.find(item => item.id === id);
-      return { logo: server?.logo ?? null, background: server?.background ?? null };
+      return { logo: server?.logo ?? null, background: server?.background ?? null, title: server?.titleImage ?? null };
     },
     previewHome: startHomePreview,
   }).catch(error => console.error("owner", error));

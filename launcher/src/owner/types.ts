@@ -1,5 +1,6 @@
 // Tipos del panel Owner (lo que devuelve owner.rs y el borrador de network/).
 
+import type { TitleStyle } from "../title3d";
 
 export type OwnerStatus = { connected: boolean; login: string | null; repository: string | null; error: string | null };
 
@@ -28,7 +29,7 @@ export type ServerConfig = {
   loader: { type: string; version: string };
   memory?: { recommendedMb: number; minimumMb: number };
   includeAureusMod?: boolean; exclusiveMods?: boolean;
-  modrinth?: ModEntry[]; branding?: Branding; news?: News[]; mapUrl?: string;
+  modrinth?: ModEntry[]; branding?: Branding; news?: News[]; mapUrl?: string; title?: TitleStyle & { image?: string | null };
   [key: string]: unknown;
 };
 
@@ -52,7 +53,7 @@ export type Hooks = {
   openView: (view: "owner" | "settings") => void;
   // Logo y fondo que ya ven los jugadores (data: URL), para la vista previa.
   publishedBranding: () => { logo: string | null; background: string | null };
-  publishedServer: (id: string) => { logo: string | null; background: string | null };
+  publishedServer: (id: string) => { logo: string | null; background: string | null; title: string | null };
   // Muestra el Inicio con la apariencia del borrador hasta que se sale.
   previewHome: (branding: HomeBranding, focus: "logo" | "background") => void;
 };

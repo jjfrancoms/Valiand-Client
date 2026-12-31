@@ -1,6 +1,7 @@
 // Red de servidores: servidor principal, vista de Noticias, marca y
 // preparación previa.
 
+import { showTitle } from "./title3d";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { MinecraftSession, LaunchProgress, ServerStatus, NewsItem, NetworkServer, NetworkOverview, NetworkSyncResult } from "./types";
@@ -49,6 +50,10 @@ export function updateNetworkStage() {
     subtitle.textContent = "";
     subtitle.title = "";
   }
+  // El nombre va arriba como título 3D; si no se puede dibujar o el owner lo
+  // apagó, se queda como texto encima de PLAY.
+  const shown = showTitle(el("#stage-title"), title.textContent ?? "", server?.title, server?.titleImage);
+  el(".launcher-stage").classList.toggle("has-title", shown);
 }
 
 // Estado del servidor principal para el subtítulo de Inicio: si contesta y,

@@ -12,6 +12,7 @@ servidores) es aparte: el owner la publica desde el panel Owner sin sacar versi�
 | Estilos de los componentes (no tienen colores propios) | `launcher/src/styles.css` |
 | Nombre de la app y título de la ventana | `launcher/src-tauri/tauri.conf.json` (`productName`, `title`) y `<title>` en `launcher/index.html` |
 | Ícono de la app | `launcher/src-tauri/icons/` |
+| Título 3D de Inicio: letras, texturas y estilos rápidos | `launcher/src/title3d.ts` y `launcher/src/title3d.css` |
 | Logo, fondo y acento de la red y de cada servidor | Panel Owner → `network/network.json` y `network/servers/*/server.json` |
 
 ## Cómo funciona `theme.css`

@@ -51,6 +51,8 @@ pub struct ServerCard {
     pub(crate) file_count: usize,
     pub(crate) synced: bool,
     pub(crate) map_url: Option<String>,
+    pub(crate) title: Option<TitleStyle>,
+    pub(crate) title_image: Option<String>,
 }
 
 #[derive(Serialize, Default)]
@@ -120,6 +122,13 @@ pub async fn network_overview() -> Result<NetworkOverview, String> {
                 .map_url
                 .clone()
                 .filter(|url| valid_map_url(url).is_some()),
+            title: server.title.clone(),
+            title_image: match &server.title {
+                Some(title) if title.enabled => {
+                    branding_image(&client, &title.image, BrandingKind::Logo).await
+                }
+                _ => None,
+            },
         });
     }
     let primary_server = index

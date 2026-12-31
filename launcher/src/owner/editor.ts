@@ -5,6 +5,7 @@ import { Lock, Puzzle } from "lucide";
 import { confirmAction } from "../dialogs";
 import { S } from "./state";
 import { brandingName, safeFileName, serverBrandingPreview } from "./branding";
+import { titleEditor } from "./title";
 import { newsEditor, parkCover, render } from "./panel";
 import type { GameVersion, LoaderVersion, ModProject, ModVersion, ModrinthHit, PingStatus, ServerConfig } from "./types";
 import { button, el, filePicker, group, h, input, kicker, modIcon, modInfo, modInfoAsked, readBase64, row, setGrid, sizeLabel, statusRow, switchTile } from "./ui";
@@ -229,7 +230,7 @@ export function renderEditor() {
   const textInput = (value: string, oninput: (value: string) => void, props: Record<string, unknown> = {}) =>
     input(value, oninput, { class: "setting-input", ...props });
   const general = group("General", null,
-    row("Nombre", textInput(config.name, value => { config.name = value; drawCard(); }, { maxLength: 48, "aria-label": "Nombre" })),
+    row("Nombre", textInput(config.name, value => { config.name = value; drawCard(); titleCard.refresh(); }, { maxLength: 48, "aria-label": "Nombre" })),
     row("Identificador", (() => {
       const node = idInput ?? h("input", { value: id, disabled: true });
       node.classList.add("setting-input");
@@ -243,6 +244,7 @@ export function renderEditor() {
     row("Descripción", textInput(config.description ?? "", value => { config.description = value; drawCard(); }, { maxLength: 240, "aria-label": "Descripción" })),
     row("Mapa en vivo", textInput(config.mapUrl ?? "", value => { const url = value.trim(); if (url) config.mapUrl = url; else delete config.mapUrl; drawCard(); },
       { maxLength: 300, placeholder: "Opcional: squaremap, BlueMap o Dynmap", title: "Tus jugadores la abren con el botón «Mapa» de la tarjeta del servidor", "aria-label": "Mapa en vivo" })));
+  const titleCard = titleEditor(id, config, () => refreshBar());
   mcSelect.classList.add("setting-input");
   loaderSelect.classList.add("setting-input");
 
@@ -427,7 +429,7 @@ export function renderEditor() {
     })));
 
   // Una sola columna de grupos, como Ajustes y Tu red.
-  const columns = h("div", { class: "settings-list owner-list-view" }, general, look, memory, mods, files, newsCard, ...(unsaved ? [] : [danger]));
+  const columns = h("div", { class: "settings-list owner-list-view" }, general, titleCard.node, look, memory, mods, files, newsCard, ...(unsaved ? [] : [danger]));
   const editor = h("div", { class: "owner-editor" }, back, heading, columns, editorBar);
   // Los campos cambian config directamente; tras cada edición se recalcula el aviso.
   for (const type of ["input", "change"]) editor.addEventListener(type, () => setTimeout(refreshBar));

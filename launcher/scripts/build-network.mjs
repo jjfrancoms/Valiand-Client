@@ -252,7 +252,40 @@ async function readServer(sourceDir, id) {
     branding: raw.branding ?? {},
     news: validateNews(raw.news, id),
     mapUrl: validateMapUrl(raw.mapUrl, id),
+    title: validateTitle(raw.title, id),
   };
+}
+
+// Título 3D de Inicio (opcional). Los nombres son los mismos que en
+// launcher/src/title3d.ts; el launcher dibuja el título con estas opciones.
+const TITLE_OPTIONS = {
+  letters: ["bloque", "ancha", "cortada", "inclinada"],
+  texture: ["liso", "ladrillo", "piedra", "grietas", "madera", "metal", "cristal", "lava", "pixeles"],
+  depth: ["poca", "media", "mucha"],
+};
+export function validateTitle(value, id) {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "object" || Array.isArray(value)) fail(`${id}: "title" debe ser un objeto`);
+  const title = { enabled: value.enabled !== false };
+  const subtitle = String(value.subtitle ?? "").trim();
+  if ([...subtitle].length > 24) fail(`${id}: "title.subtitle" admite hasta 24 caracteres`);
+  if (subtitle) title.subtitle = subtitle;
+  for (const [key, options] of Object.entries(TITLE_OPTIONS)) {
+    if (value[key] === undefined) continue;
+    if (!options.includes(value[key])) fail(`${id}: "title.${key}" debe ser uno de: ${options.join(", ")}`);
+    title[key] = value[key];
+  }
+  for (const key of ["top", "bottom", "border", "outline"]) {
+    if (value[key] === undefined) continue;
+    if (key === "outline" && value[key] === null) { title.outline = null; continue; }
+    if (typeof value[key] !== "string" || !COLOR_PATTERN.test(value[key])) fail(`${id}: "title.${key}" debe ser un color como #3fb68b`);
+    title[key] = value[key];
+  }
+  if (value.image !== undefined && value.image !== null) {
+    if (typeof value.image !== "string" || !/^branding\/[A-Za-z0-9_-]+\.(png|webp)$/.test(value.image)) fail(`${id}: "title.image" debe ser una imagen PNG o WebP dentro de branding/`);
+    title.image = value.image;
+  }
+  return title;
 }
 
 // Mapa en vivo opcional (squaremap, BlueMap, Dynmap…): solo páginas http(s).
@@ -347,6 +380,7 @@ export async function buildNetwork({ sourceDir, outDir, baseUrl, privateKeyPem, 
       news: server.news,
       fileCount: files.length,
       ...(server.mapUrl ? { mapUrl: server.mapUrl } : {}),
+      ...(server.title ? { title: { ...server.title, ...(server.title.image ? { image: await publishImage(publisher, id, server.directory, server.title.image, `${id} (título)`) } : {}) } } : {}),
     });
   }
   const index = {

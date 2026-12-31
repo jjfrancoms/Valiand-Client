@@ -1,0 +1,17 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "title-maker",
+  "description": "Ventana de Blockbench: solo puede entregar el título terminado",
+  "windows": [
+    "title-maker"
+  ],
+  "local": false,
+  "remote": {
+    "urls": [
+      "https://web.blockbench.net/*"
+    ]
+  },
+  "permissions": [
+    "title-maker:allow-title-ready"
+  ]
+}

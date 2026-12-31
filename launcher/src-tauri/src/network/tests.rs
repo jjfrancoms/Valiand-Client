@@ -1,6 +1,7 @@
 //! Pruebas de la red de servidores.
 
 use super::*;
+use base64::engine::general_purpose::STANDARD;
 use sha2::{Digest, Sha512};
 use std::fs;
 use std::path::PathBuf;
@@ -366,4 +367,24 @@ fn verifies_server_files_against_the_last_sync() {
     assert_eq!(check.modified, ["mods/cambiado.jar"]);
     assert_eq!(check.unmanaged_mods, ["del-jugador.jar"]);
     let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn title_style_is_optional_and_tolerates_unknown_values() {
+    let style: TitleStyle =
+        serde_json::from_str(r##"{"texture":"futura","top":"#ffffff","otro":1}"##).unwrap();
+    assert!(style.enabled);
+    assert_eq!(style.texture, "futura");
+    assert!(style.outline.is_none());
+}
+
+#[test]
+fn title_maker_only_accepts_png_images() {
+    let encode = |bytes: &[u8]| STANDARD.encode(bytes);
+    assert!(check_title_image(&encode(b"\x89PNG\r\n\x1a\nresto")).is_ok());
+    assert!(check_title_image(&encode(b"<svg onload=alert(1)>")).is_err());
+    assert!(check_title_image("no es base64").is_err());
+    let mut big = b"\x89PNG\r\n\x1a\n".to_vec();
+    big.resize(MAX_IMAGE_BYTES as usize + 16, 0);
+    assert!(check_title_image(&encode(&big)).is_err());
 }
