@@ -11,6 +11,16 @@ export let updateInProgress = false;
 
 export let pendingUpdate: NonNullable<Awaited<ReturnType<typeof check>>> | null = null;
 
+// La bienvenida tapa la barra lateral, así que tiene su propio botón: se puede
+// buscar e instalar una versión nueva sin haber iniciado sesión.
+function setWelcomeUpdate(label: string, options: { busy?: boolean; available?: boolean; status?: string } = {}) {
+  const button = el<HTMLButtonElement>("#welcome-update");
+  button.disabled = options.busy ?? false;
+  button.classList.toggle("available", options.available ?? false);
+  el("#welcome-update-label").textContent = label;
+  el("#welcome-update-status").textContent = options.status ?? "";
+}
+
 export async function installPendingUpdate() {
   if (!pendingUpdate || updateInProgress) return;
   const title = el<HTMLElement>("#updater-title");
@@ -29,6 +39,7 @@ export async function installPendingUpdate() {
   title.textContent = `Instalando Valiand ${version}`;
   status.textContent = "Descargando y verificando la firma…";
   progress.hidden = false;
+  setWelcomeUpdate("Descargando…", { busy: true });
   try {
     let downloaded = 0;
     let total = 0;
@@ -40,10 +51,12 @@ export async function installPendingUpdate() {
       bar.style.width = `${percent}%`;
       status.textContent = total > 0 ? `Descargando y verificando… ${percent}%` : "Instalando actualización verificada…";
       globalLabel.textContent = total > 0 ? `${percent}%` : "…";
+      el("#welcome-update-label").textContent = total > 0 ? `Descargando ${percent}%` : "Descargando…";
     });
     title.textContent = "Actualización instalada";
     status.textContent = "Reiniciando Valiand…";
     bar.style.width = "100%";
+    setWelcomeUpdate("Reiniciando…", { busy: true });
     pendingUpdate = null;
     await relaunch();
   } catch (error) {
@@ -52,6 +65,7 @@ export async function installPendingUpdate() {
     progress.hidden = true;
     globalLabel.textContent = "";
     setUpdateArrow(`Reintentar la actualización a Valiand ${version}`);
+    setWelcomeUpdate("Reintentar", { available: true, status: `No se pudo actualizar: ${String(error)}` });
     showNotice(`Actualización no completada: ${String(error)}`, "error");
   } finally {
     updateInProgress = false;
@@ -72,6 +86,7 @@ export async function checkForValiandUpdate(manual = false) {
   button.textContent = "Buscando…";
   title.textContent = "Buscando actualización…";
   status.textContent = "";
+  setWelcomeUpdate("Buscando…", { busy: true });
   try {
     pendingUpdate = await check();
     if (!pendingUpdate) {
@@ -80,6 +95,7 @@ export async function checkForValiandUpdate(manual = false) {
       button.textContent = "Buscar ahora";
       globalButton.hidden = true;
       globalLabel.textContent = "";
+      setWelcomeUpdate("Buscar actualización", { status: "Valiand está actualizado" });
       if (manual) showNotice("No hay actualizaciones disponibles.", "success");
       return;
     }
@@ -95,6 +111,7 @@ export async function checkForValiandUpdate(manual = false) {
     globalButton.disabled = false;
     globalLabel.textContent = "";
     setUpdateArrow(`Actualizar Valiand a ${pendingUpdate.version}. Se descarga, se verifica y Valiand se reinicia.`);
+    setWelcomeUpdate(`Actualizar a ${pendingUpdate.version}`, { available: true });
     showNotice(`Nueva versión ${pendingUpdate.version} disponible.`, "neutral");
   } catch (error) {
     const message = String(error);
@@ -105,6 +122,7 @@ export async function checkForValiandUpdate(manual = false) {
     // La flecha solo aparece cuando hay una versión nueva publicada; los
     // errores de comprobación se muestran en Ajustes › Actualizaciones.
     globalButton.hidden = !pendingUpdate;
+    setWelcomeUpdate("Reintentar", { available: Boolean(pendingUpdate), status: platformPending ? "La versión de Windows todavía se está preparando." : "No se pudo buscar actualizaciones. Revisa tu conexión." });
     globalButton.disabled = false;
     if (manual) showNotice(platformPending ? "La versión de Windows todavía se está generando. Intenta nuevamente en unos minutos." : `No se pudo buscar actualizaciones: ${message}`, platformPending ? "neutral" : "error");
   } finally {
@@ -123,9 +141,11 @@ export function setupUpdater() {
   const updateCheck = el<HTMLInputElement>("#update-check");
   updateCheck.checked = localStorage.getItem("valiand.updateCheck") !== "false";
   updateCheck.addEventListener("change", () => localStorage.setItem("valiand.updateCheck", String(updateCheck.checked)));
-  el("#check-update-now").addEventListener("click", () => {
+  const checkOrInstall = () => {
     if (pendingUpdate) void installPendingUpdate();
     else void checkForValiandUpdate(true);
-  });
+  };
+  el("#check-update-now").addEventListener("click", checkOrInstall);
+  el("#welcome-update").addEventListener("click", checkOrInstall);
   el("#global-update").addEventListener("click", () => { if (pendingUpdate) void installPendingUpdate(); });
 }

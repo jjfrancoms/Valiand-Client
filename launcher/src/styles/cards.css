@@ -299,6 +299,17 @@ label.setting-row { cursor: pointer; }
 .welcome-screen { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 24px; background: radial-gradient(ellipse at 50% 35%, var(--gray-04), var(--gray-00) 70%); }
 .welcome-screen[hidden] { display: none; }
 body.welcome-active { overflow: hidden; }
+.welcome-update { position: absolute; top: 18px; right: 18px; display: grid; justify-items: end; gap: 6px; }
+.welcome-update-button { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); color: var(--ui-text-2); font: inherit; font-size: 12px; cursor: pointer; }
+.welcome-update-button:hover, .welcome-update-button.available { color: var(--ui-text); }
+.welcome-update-button.available { border-color: var(--success); }
+.welcome-update-button:focus-visible { outline: 2px solid color-mix(in srgb, var(--gray-19) 45%, transparent); outline-offset: 2px; }
+.welcome-update-button:disabled { cursor: default; opacity: .7; }
+.welcome-update-button svg { width: 16px; height: 16px; }
+.welcome-update-button .update-dot { background: var(--success); box-shadow: none; }
+.welcome-update-button:not(.available) .update-dot { display: none; }
+.welcome-update-status { max-width: 260px; margin: 0; color: var(--ui-text-3); font-size: 12px; line-height: 1.4; text-align: right; overflow-wrap: anywhere; }
+.welcome-update-status:empty { display: none; }
 .welcome-card-box { display: grid; gap: 14px; width: min(420px, 100%); text-align: center; }
 .welcome-card-box h1 { margin: 0 0 10px; color: var(--ui-text); font-size: 34px; letter-spacing: -.02em; }
 .welcome-primary { min-height: 48px; font-size: 14px; }
