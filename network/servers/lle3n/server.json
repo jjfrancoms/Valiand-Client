@@ -1,0 +1,40 @@
+{
+  "address": "play.miservidor.com",
+  "branding": {
+    "accent": null,
+    "background": null,
+    "logo": null
+  },
+  "description": "",
+  "exclusiveMods": true,
+  "includeAureusMod": true,
+  "loader": {
+    "type": "fabric",
+    "version": "0.20.1"
+  },
+  "memory": {
+    "minimumMb": 4096,
+    "recommendedMb": 6144
+  },
+  "minecraft": "1.21.11",
+  "modrinth": [
+    {
+      "project": "fabric-api",
+      "version": "latest"
+    }
+  ],
+  "name": "ALLE3N",
+  "news": [],
+  "title": {
+    "border": "#06231b",
+    "bottom": "#23906b",
+    "depth": "media",
+    "enabled": true,
+    "image": "branding/titulo.png",
+    "letters": "bloque",
+    "outline": "#ffffff",
+    "subtitle": "VAS A CAER",
+    "texture": "liso",
+    "top": "#c9f7e2"
+  }
+}
