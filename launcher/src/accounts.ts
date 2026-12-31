@@ -40,13 +40,12 @@ export async function showWelcome() {
   el("#welcome-error").textContent = "";
   el("#welcome").hidden = false;
   document.body.classList.add("welcome-active");
-  let availability: OfflineAvailability = { available: false, accounts: [] };
-  try { availability = await invoke<OfflineAvailability>("offline_availability"); } catch { /* se queda sin offline */ }
-  // El invitado se ve siempre, pero solo se puede usar si este equipo ya
-  // verificó una cuenta con Minecraft Java.
-  el<HTMLInputElement>("#welcome-offline-name").disabled = !availability.available;
-  el("#welcome-guest-help").hidden = !availability.available;
-  el("#welcome-offline-locked").hidden = availability.available;
+  let availability: OfflineAvailability = { available: true, accounts: [] };
+  try { availability = await invoke<OfflineAvailability>("offline_availability"); } catch { /* El modo invitado no depende de cuentas guardadas. */ }
+  // Los invitados pueden crear una identidad offline en cualquier instalación.
+  // Las cuentas guardadas siguen apareciendo como opciones sin internet.
+  el<HTMLInputElement>("#welcome-offline-name").disabled = false;
+  el("#welcome-guest-help").hidden = false;
   const accounts = el("#welcome-offline-accounts");
   accounts.replaceChildren(...availability.accounts.map(account => {
     const button = document.createElement("button");
