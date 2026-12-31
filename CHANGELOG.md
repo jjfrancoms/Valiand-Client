@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.8
+
+- **Actualizar sin iniciar sesión:** la bienvenida tiene un botón en la esquina superior derecha para buscar, descargar e instalar la versión nueva de Valiand aunque todavía no tengas una cuenta. Muestra el avance de la descarga y, si algo falla, el motivo y la opción de reintentar.
+- **Número de versión corregido:** la 1.0.7 seguía mostrando «1.0.6» en el launcher.
+
 ## 1.0.7
 
 - **Modo invitado sin inicio previo:** ahora puedes entrar con un nombre offline aunque nunca hayas iniciado sesión con Microsoft en este equipo.
