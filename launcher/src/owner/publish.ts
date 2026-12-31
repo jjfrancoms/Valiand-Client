@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { S } from "./state";
 import { isBranding } from "./branding";
 import { openGitHub } from "./connection";
-import { changes, loadOwnerPanel } from "./panel";
+import { changes, loadOwnerPanel, render, showPublishing } from "./panel";
 import type { OwnerRun } from "./types";
 import { el, h } from "./ui";
 
@@ -27,6 +27,14 @@ export function setStep(index: number, state: "done" | "run" | "todo" | "fail") 
   if (step) step.dataset.state = state;
 }
 
+// Cuenta la acción en curso en la ventana y en el panel, aunque se cierre una.
+function tell(step: number, action: string) {
+  S.progress.step = step;
+  S.progress.action = action;
+  el("#owner-publish-message").textContent = action;
+  if (S.publishing) showPublishing();
+}
+
 export async function publish() {
   if (!S.original || !S.network) return;
   const list = changes();
@@ -34,7 +42,9 @@ export async function publish() {
   confirm.disabled = true;
   el("#owner-publish-body").hidden = true;
   el("#owner-publish-progress").hidden = false;
-  el("#owner-publish-message").textContent = "Guardando tus cambios en GitHub…";
+  S.progress.changes = list;
+  S.publishing = true;
+  tell(1, "Guardando tus cambios en GitHub…");
   setStep(0, "run"); setStep(1, "todo"); setStep(2, "todo");
   const referenced = new Set<string>();
   if (S.network.branding?.logo) referenced.add(String(S.network.branding.logo));
@@ -42,7 +52,9 @@ export async function publish() {
   for (const [id, server] of S.servers) for (const key of ["logo", "background"] as const) if (server.config.branding?.[key]) referenced.add(`servers/${id}/${server.config.branding[key]}`);
   for (const [id, server] of S.servers) if (server.config.title?.image) referenced.add(`servers/${id}/${server.config.title.image}`);
   const finalUploads = [...S.uploads.values()].filter(upload => !isBranding(upload.path) || referenced.has(upload.path));
+  const previous = S.hooks.publishedSequence();
   try {
+    await previous;
     const result = await invoke<{ commitSha: string; commitUrl: string | null }>("owner_publish", {
       request: {
         baseSha: S.original.baseSha,
@@ -55,12 +67,17 @@ export async function publish() {
       },
     });
     setStep(0, "done"); setStep(1, "run");
-    el("#owner-publish-message").textContent = "La Action está firmando y subiendo los archivos. Puedes seguir usando el launcher.";
     confirm.hidden = true;
     el<HTMLButtonElement>("#owner-publish-cancel").textContent = "Cerrar";
     S.original = null;
-    void followRun(result.commitSha);
+    S.editing = null;
+    tell(2, "GitHub está firmando y subiendo tu red. Suele tardar menos de un minuto…");
+    void followRun(result.commitSha, await previous);
   } catch (error) {
+    // No se guardó nada: el borrador sigue intacto para reintentar.
+    S.publishing = false;
+    render();
+    S.hooks.notice(`No se pudo guardar en GitHub: ${String(error)}`, "error");
     setStep(0, "fail");
     el("#owner-publish-message").textContent = String(error);
     confirm.hidden = true;
@@ -68,7 +85,7 @@ export async function publish() {
   }
 }
 
-export async function followRun(sha: string) {
+export async function followRun(sha: string, previous: number) {
   const github = el<HTMLButtonElement>("#owner-publish-github");
   for (let attempt = 0; attempt < 60; attempt += 1) {
     await new Promise(resolve => setTimeout(resolve, 5000));
@@ -79,17 +96,29 @@ export async function followRun(sha: string) {
     github.onclick = () => openGitHub(run!.url);
     if (run.status !== "completed") continue;
     if (run.conclusion === "success") {
-      setStep(1, "done"); setStep(2, "done");
-      el("#owner-publish-message").textContent = "Listo. Tus jugadores reciben los cambios la próxima vez que pulsen Jugar.";
-      S.hooks.toast("Tu red quedó publicada.");
+      setStep(1, "done"); setStep(2, "run");
+      tell(3, "Comprobando que los cambios ya llegan a tu Inicio…");
+      const shown = await S.hooks.showPublished(previous);
+      if (shown) {
+        setStep(2, "done");
+        el("#owner-publish-message").textContent = `Listo: tu Inicio ya muestra los cambios.${shown.primary ? ` Servidor principal: ${shown.primary}.` : ""} Tus jugadores los ven al abrir Valiand.`;
+        S.hooks.toast(shown.primary ? `Publicado. Servidor principal: ${shown.primary}.` : "Tu red quedó publicada.");
+      } else {
+        setStep(2, "fail");
+        el("#owner-publish-message").textContent = "GitHub publicó los cambios, pero este launcher todavía no los recibe. Vuelve a abrirlo en unos minutos para comprobarlo.";
+        S.hooks.notice("Tu red se publicó, pero este launcher todavía no recibe los cambios. Vuelve a abrirlo en unos minutos.", "neutral");
+      }
     } else {
       setStep(1, "fail");
       el("#owner-publish-message").textContent = "La Action falló y no publicó nada: tus jugadores siguen con la versión anterior. Revisa el detalle en GitHub.";
       S.hooks.notice("La publicación de tu red falló. Abre el detalle en GitHub desde el panel de owner.", "error");
     }
+    S.publishing = false;
     void loadOwnerPanel(true);
     return;
   }
+  S.hooks.notice("GitHub sigue preparando tu red. Revisa el estado en GitHub.", "neutral");
   el("#owner-publish-message").textContent = "La Action sigue en curso. Revisa su estado en GitHub.";
+  S.publishing = false;
   void loadOwnerPanel(true);
 }

@@ -58,6 +58,8 @@ pub struct ServerCard {
 #[derive(Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct NetworkOverview {
+    /// Número de la publicación: sube con cada una.
+    pub(crate) sequence: u64,
     pub(crate) configured: bool,
     pub(crate) from_cache: bool,
     pub(crate) error: Option<String>,
@@ -138,6 +140,7 @@ pub async fn network_overview() -> Result<NetworkOverview, String> {
         .or_else(|| servers.first().map(|server| server.id.clone()));
     Ok(NetworkOverview {
         configured: true,
+        sequence: index.sequence,
         from_cache: loaded.from_cache,
         primary_server,
         error: None,

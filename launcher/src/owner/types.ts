@@ -54,6 +54,11 @@ export type Hooks = {
   // Logo y fondo que ya ven los jugadores (data: URL), para la vista previa.
   publishedBranding: () => { logo: string | null; background: string | null };
   publishedServer: (id: string) => { logo: string | null; background: string | null; title: string | null };
+  // Tras publicar: espera la red nueva, la muestra en Inicio y dice cuál es el
+  // servidor principal que reciben los jugadores; null si aún no llegó.
+  livePrimary: () => string | null;
+  publishedSequence: () => Promise<number>;
+  showPublished: (previous: number) => Promise<{ primary: string | null } | null>;
   // Muestra el Inicio con la apariencia del borrador hasta que se sale.
   previewHome: (branding: HomeBranding, focus: "logo" | "background") => void;
 };

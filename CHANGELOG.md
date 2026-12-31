@@ -6,6 +6,8 @@
   - **Crear en Blockbench:** abre la web oficial de Blockbench con el plugin Minecraft Title Generator y el nombre ya escrito, y trae de vuelta el título terminado. El plugin, sus letras y sus texturas se cargan siempre desde Blockbench; Valiand no los incluye.
   - **Estilo rápido:** lo dibuja el launcher, con letras, textura, profundidad, colores y una segunda línea.
   - **Subir imagen:** un PNG o WebP propio, hasta 2 MB.
+- **«Hacer principal» se ve de verdad:** al pulsarlo se abre la confirmación para publicar, y hasta entonces la lista distingue «Principal ahora» de «Principal al publicar».
+- **Owner dice qué está haciendo:** cada cambio (servidor principal, logo, fondo, color, noticias, mods, archivos, título) avisa al hacerse y recuerda qué falta para que llegue. Al publicar se ve la acción en curso, el paso y la lista de cambios; el launcher comprueba que los cambios ya llegan y actualiza Inicio sin reiniciar el launcher. Si algo falla o tarda, lo dice.
 
 ## 1.0.8
 

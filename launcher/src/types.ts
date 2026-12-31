@@ -32,7 +32,7 @@ export type LogFile = { id: string; label: string; kind: string; modified: numbe
 export type LogContent = { id: string; label: string; text: string; truncated: boolean; size: number };
 export type NewsItem = { title: string; body: string; date: string };
 export type NetworkServer = { id: string; instanceId: string; name: string; description: string; address: string; minecraft: string; accent: string | null; logo: string | null; background: string | null; news: NewsItem[]; fileCount: number; synced: boolean; mapUrl?: string | null; title?: TitleStyle | null; titleImage?: string | null };
-export type NetworkOverview = { configured: boolean; fromCache: boolean; error: string | null; name: string; accent: string | null; logo: string | null; background: string | null; news: NewsItem[]; servers: NetworkServer[]; discordInvite?: string | null; primaryServer?: string | null };
+export type NetworkOverview = { sequence?: number; configured: boolean; fromCache: boolean; error: string | null; name: string; accent: string | null; logo: string | null; background: string | null; news: NewsItem[]; servers: NetworkServer[]; discordInvite?: string | null; primaryServer?: string | null };
 export type NetworkSyncResult = { instanceId: string; name: string; address: string; minecraft: string; downloaded: number; unchanged: number; removed: number; disabled: string[]; memoryMb: number; memoryWarning: string | null };
 export type SectionName = "home" | "news" | "instances" | "performance" | "account" | "settings" | "owner";
 /** Vistas propias de una acción (se abren desde una sección y vuelven a ella). */

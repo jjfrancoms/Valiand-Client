@@ -81,12 +81,13 @@ export function titleEditor(id: string, config: ServerConfig, onchange: () => vo
     const ext = file.name.split(".").pop()?.toLowerCase();
     if (ext !== "png" && ext !== "webp") return S.hooks.notice("Usa una imagen PNG o WebP sin fondo.", "error");
     if (file.size > 2 * 1024 * 1024) return S.hooks.notice("La imagen supera 2 MB.", "error");
-    if (storeImage(config, await readBase64(file), ext)) update();
+    if (storeImage(config, await readBase64(file), ext)) { update(); S.hooks.toast("Título cambiado. Guarda y publica."); }
   }, "Subir imagen");
   const removeImage = button("Quitar", "danger", () => {
     S.uploads.delete(`servers/${id}/${config.title?.image}`);
     delete config.title?.image;
     update();
+    S.hooks.toast("Imagen del título quitada. Guarda y publica.");
   });
   const update = () => { refresh(); draw(); onchange(); };
 
