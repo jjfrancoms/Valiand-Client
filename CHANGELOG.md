@@ -1,6 +1,6 @@
 # Changelog
 
-## Sin publicar
+## 1.0.9
 
 - **Título 3D del servidor en Inicio:** el nombre del servidor principal se ve en letras de bloque arriba de la vista. En Owner › servidor › Título en Inicio se elige entre tres formas:
   - **Crear en Blockbench:** abre la web oficial de Blockbench con el plugin Minecraft Title Generator y el nombre ya escrito, y trae de vuelta el título terminado. El plugin, sus letras y sus texturas se cargan siempre desde Blockbench; Valiand no los incluye.
