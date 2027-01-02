@@ -24,5 +24,17 @@
     }
   ],
   "name": "Projecto Obsidia",
-  "news": []
+  "news": [],
+  "title": {
+    "border": "#06231b",
+    "bottom": "#23906b",
+    "depth": "media",
+    "enabled": true,
+    "image": "branding/titulo.png",
+    "letters": "bloque",
+    "outline": "#ffffff",
+    "subtitle": "",
+    "texture": "liso",
+    "top": "#c9f7e2"
+  }
 }
