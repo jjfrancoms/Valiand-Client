@@ -10,7 +10,7 @@ import { all, el } from "./dom";
 import { setupNotice, showNotice, showToast } from "./notice";
 import { pageCopy, renderBrandIcons, setupRailMenus, setupSubviews, switchView } from "./views";
 import { checkForValiandUpdate, setupUpdater } from "./updater";
-import { displayBackground, loadAsset, setupHomeMedia, startHomePreview } from "./home-media";
+import { loadAsset, setupHomeMedia, startHomePreview } from "./home-media";
 import { displaySkin, setupSkin } from "./skin-ui";
 import { refreshAccounts, setupAccounts } from "./accounts";
 import { publishedSequence, refreshNetwork, setupNetwork, showPublishedNetwork } from "./network-ui";
@@ -91,7 +91,6 @@ window.addEventListener("DOMContentLoaded", async () => {
   window.setInterval(refreshRuntime, 1000);
 
   try {
-    displayBackground(await loadAsset("home-background"));
     void refreshNetwork();
     const savedSkin = await loadAsset("local-skin");
     if (savedSkin) displaySkin(savedSkin, localStorage.getItem("valiand.skinName") ?? "Skin importada");

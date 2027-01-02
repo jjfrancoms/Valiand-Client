@@ -15,7 +15,6 @@ export const state = {
   networkPrefetch: null as Promise<unknown> | null,
   gameRunning: false,
   /** Fondo publicado por la red, si lo hay. */
-  networkBackground: null as string | null,
   /** Servidor guardado que se abrirá al pulsar PLAY. */
   pendingServer: null as PendingServer | null,
   /** De quién es la skin de la vista previa: uuid de la cuenta o "local". */

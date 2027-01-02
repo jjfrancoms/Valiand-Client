@@ -7,8 +7,6 @@ export const S = {
   hooks: undefined as unknown as Hooks,
   /** Cierra el selector de color que esté abierto, si hay uno. */
   closeOpenColorPicker: null as (() => void) | null,
-  /** «Personalizar portada» (vive en index.html); se mueve según la vista. */
-  coverCard: null as HTMLElement | null,
   gameVersions: null as GameVersion[] | null,
   status: { connected: false, login: null, repository: null, error: null } as OwnerStatus,
   original: null as OwnerNetwork | null,
@@ -22,5 +20,5 @@ export const S = {
   // Entre el commit y el final de la publicación.
   publishing: false,
   /** Lo que se está publicando y la acción en curso, para contarlo en el panel. */
-  progress: { changes: [] as string[], step: 1, action: "" },
+  progress: { changes: [] as string[], step: 1, action: "", percent: 0, startedAt: 0, seconds: 0 },
 };

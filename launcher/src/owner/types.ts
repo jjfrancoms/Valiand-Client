@@ -6,7 +6,7 @@ export type OwnerStatus = { connected: boolean; login: string | null; repository
 
 export type OwnerFile = { path: string; size: number };
 
-export type OwnerRun = { status: string; conclusion: string | null; createdAt: string | null; url: string | null; headSha: string | null };
+export type OwnerRun = { status: string; conclusion: string | null; createdAt: string | null; url: string | null; headSha: string | null; progress?: { done: number; total: number; step: string | null } | null };
 
 export type OwnerServerData = { id: string; config: ServerConfig; files: OwnerFile[] };
 

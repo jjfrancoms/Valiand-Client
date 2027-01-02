@@ -2,9 +2,10 @@
 
 import { confirmAction, saveFile } from "./dialogs";
 import { invoke } from "@tauri-apps/api/core";
+import { Archive, Database, Package, Palette, Puzzle, Sun, type IconNode } from "lucide";
 import type { Diagnostics, RuntimeStatus, ContentEntry, CrashAnalysis, ModrinthHit, BackupEntry, IntegrityReport, LogFile, LogContent } from "./types";
 import { state } from "./state";
-import { all, copyText, el } from "./dom";
+import { all, copyText, el, settingRow } from "./dom";
 import { repairNetworkInstance } from "./network-ui";
 import { showNotice, showToast, toolAction } from "./notice";
 import { openSubview } from "./views";
@@ -20,6 +21,8 @@ function heading(text: string, detail: string) {
   return [title, body];
 }
 
+const KIND_ICONS: Record<string, IconNode> = { mod: Puzzle, resourcepack: Palette, shader: Sun, datapack: Database };
+
 export async function showInstanceContent() {
   const list = el("#content-list");
   list.replaceChildren(message("Revisando contenido…"));
@@ -30,24 +33,24 @@ export async function showInstanceContent() {
       return;
     }
     list.replaceChildren(...entries.map(entry => {
-      const row = document.createElement("div"); row.className = "content-entry";
-      const name = document.createElement("strong"); name.textContent = entry.name;
       const kindLabel: Record<string, string> = { mod: "Mod", resourcepack: "Resource pack", shader: "Shader", datapack: "Datapack" };
       // En los servidores de la red solo los packs y shaders son del jugador.
       const serverManaged = state.selectedInstanceId.startsWith("server-") && entry.kind !== "resourcepack" && entry.kind !== "shader";
-      const meta = document.createElement("small"); meta.textContent = `${kindLabel[entry.kind] ?? entry.kind} · ${entry.enabled ? "activo" : "inactivo"} · ${(entry.size / 1048576).toFixed(1)} MB${serverManaged ? " · lo administra el servidor" : ""}`;
-      if (serverManaged) { row.append(name, meta); return row; }
-      const toggle = document.createElement("button"); toggle.className = entry.enabled ? "secondary" : "primary"; toggle.textContent = entry.enabled ? "Desactivar" : entry.kind === "shader" ? "Usar este shader" : "Activar";
-      toggle.addEventListener("click", async () => {
+      const detail = `${entry.enabled ? "Activado" : "Desactivado"} · ${kindLabel[entry.kind] ?? entry.kind} · ${(entry.size / 1048576).toFixed(1)} MB${serverManaged ? " · lo administra el servidor" : ""}`;
+      const icon = KIND_ICONS[entry.kind] ?? Package;
+      if (serverManaged) return settingRow(icon, entry.name, detail, entry.enabled);
+      const toggle = Object.assign(document.createElement("input"), { type: "checkbox", checked: entry.enabled });
+      toggle.setAttribute("role", "switch"); toggle.setAttribute("aria-label", entry.name);
+      toggle.addEventListener("change", async () => {
         const runtime = await invoke<RuntimeStatus>("runtime_status").catch(() => null);
-        if (runtime?.running) return showToast("Cierra Minecraft antes de cambiar mods, packs o shaders.", "error");
+        if (runtime?.running) { toggle.checked = entry.enabled; return showToast("Cierra Minecraft antes de cambiar mods, packs o shaders.", "error"); }
         toggle.disabled = true;
         try {
           await invoke("toggle_instance_content", { instanceId: state.selectedInstanceId, kind: entry.kind, name: entry.name, enabled: !entry.enabled });
           await showInstanceContent();
-        } catch (error) { showNotice(`No se pudo cambiar ${entry.name}: ${String(error)}`, "error"); toggle.disabled = false; }
+        } catch (error) { showNotice(`No se pudo cambiar ${entry.name}: ${String(error)}`, "error"); toggle.checked = entry.enabled; toggle.disabled = false; }
       });
-      row.append(name, meta, toggle); return row;
+      return settingRow(icon, entry.name, detail, entry.enabled, toggle);
     }));
   } catch (error) { list.replaceChildren(message(`No se pudo leer el contenido: ${String(error)}`, "error")); }
 }
@@ -103,13 +106,8 @@ export async function showBackups() {
       panel.replaceChildren(message("Todavía no hay copias de esta instancia. Crea una desde Biblioteca → Crear copia de seguridad."));
       return;
     }
-    const list = document.createElement("div"); list.className = "content-list";
+    const list = document.createElement("div"); list.className = "content-list setting-list";
     backups.forEach((backup, index) => {
-      const row = document.createElement("div"); row.className = "content-entry";
-      const copy = document.createElement("div");
-      const title = document.createElement("strong"); title.textContent = index === 0 ? "Copia más reciente" : `Copia ${index + 1}`;
-      const detail = document.createElement("small"); detail.textContent = `${new Date(backup.createdAt * 1000).toLocaleString()} · ${(backup.size / 1048576).toFixed(1)} MB`;
-      copy.append(title, detail);
       const restore = document.createElement("button"); restore.className = "secondary"; restore.textContent = "Restaurar";
       const status = document.createElement("small"); status.className = "row-status"; status.setAttribute("role", "status");
       restore.addEventListener("click", async () => {
@@ -120,7 +118,7 @@ export async function showBackups() {
         catch (error) { status.dataset.kind = "error"; status.textContent = `No funcionó: ${String(error)}`; }
         finally { restore.disabled = false; }
       });
-      row.append(copy, restore, status); list.append(row);
+      list.append(settingRow(Archive, index === 0 ? "Copia más reciente" : `Copia ${index + 1}`, `${new Date(backup.createdAt * 1000).toLocaleString()} · ${(backup.size / 1048576).toFixed(1)} MB`, false, restore, status));
     });
     panel.replaceChildren(list);
   } catch (error) { panel.replaceChildren(message(`No se pudieron leer las copias: ${String(error)}`, "error")); }
@@ -210,12 +208,9 @@ export async function searchMods() {
       return;
     }
     results.replaceChildren(...hits.map(hit => {
-      const row = document.createElement("div"); row.className = "content-entry";
-      const title = document.createElement("strong"); title.textContent = hit.title;
-      const detail = document.createElement("small"); detail.textContent = `${hit.downloads.toLocaleString()} descargas`;
       const install = document.createElement("button"); install.className = "secondary"; install.textContent = "Instalar";
       install.addEventListener("click", async () => { install.disabled = true; try { showNotice(await invoke<string>("install_modrinth", { instanceId: state.selectedInstanceId, version: state.selectedMinecraftVersion, projectId: hit.project_id }), "success"); await showInstanceContent(); } catch (error) { showNotice(String(error), "error"); } finally { install.disabled = false; } });
-      row.append(title, detail, install); return row;
+      return settingRow(Package, hit.title, `${hit.downloads.toLocaleString()} descargas`, false, install);
     }));
   } catch (error) { results.textContent = `No se pudo buscar: ${String(error)}`; }
 }

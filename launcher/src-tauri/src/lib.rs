@@ -153,6 +153,7 @@ pub fn run() {
             owner::owner_publish_status,
             owner::owner_mod_versions,
             network::open_server_map,
+            network::close_title_maker,
             network::open_title_maker,
             owner::owner_loader_versions,
             owner::owner_mod_projects,

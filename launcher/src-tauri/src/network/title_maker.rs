@@ -60,6 +60,16 @@ pub fn title_maker<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
         .build()
 }
 
+/// Cierra Blockbench cuando el launcher ya guardó el título. Sin preguntar:
+/// Blockbench avisa de «cambios sin guardar» aunque el título ya se entregó.
+#[tauri::command]
+pub async fn close_title_maker(app: tauri::AppHandle) -> Result<(), String> {
+    match app.get_webview_window(LABEL) {
+        Some(window) => window.destroy().map_err(|e| e.to_string()),
+        None => Ok(()),
+    }
+}
+
 #[tauri::command]
 pub async fn open_title_maker(app: tauri::AppHandle, name: String) -> Result<(), String> {
     if let Some(window) = app.get_webview_window(LABEL) {

@@ -1,14 +1,14 @@
 // Editor de un servidor de la red: datos, mods, archivos propios y validación.
 
 import { invoke } from "@tauri-apps/api/core";
-import { Lock, Puzzle } from "lucide";
+import { File as FileIcon, Image, Lock, Puzzle } from "lucide";
 import { confirmAction } from "../dialogs";
 import { S } from "./state";
 import { brandingName, safeFileName, serverBrandingPreview } from "./branding";
 import { titleEditor } from "./title";
-import { newsEditor, parkCover, render } from "./panel";
+import { newsEditor, render } from "./panel";
 import type { GameVersion, LoaderVersion, ModProject, ModVersion, ModrinthHit, PingStatus, ServerConfig } from "./types";
-import { button, el, filePicker, group, h, input, kicker, modIcon, modInfo, modInfoAsked, readBase64, row, setGrid, sizeLabel, statusRow, switchTile } from "./ui";
+import { button, el, filePicker, group, h, input, kicker, modIcon, modInfo, modInfoAsked, readBase64, row, rowIcon, sizeLabel, split, statusRow, switchRow } from "./ui";
 
 export const SERVER_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
@@ -320,9 +320,8 @@ export function renderEditor() {
   const mods = group(modsHeading, null,
     h("div", { class: "setting-row" }, search, button("Buscar", "secondary", () => void doSearch())),
     results, modList,
-    setGrid(
-      switchTile(Puzzle, "Incluir el mod de Valiand", config.includeAureusMod !== false, value => { config.includeAureusMod = value; drawMcHint(); }),
-      switchTile(Lock, "Bloquear mods del jugador", config.exclusiveMods !== false, value => { config.exclusiveMods = value; })));
+    switchRow(Puzzle, "Incluir el mod de Valiand", config.includeAureusMod !== false, value => { config.includeAureusMod = value; drawMcHint(); }),
+    switchRow(Lock, "Bloquear mods del jugador", config.exclusiveMods !== false, value => { config.exclusiveMods = value; }));
 
   const target = h("select", { class: "setting-input setting-input-grow", title: "Dónde se instalan los archivos que subas" }, ...FILE_GROUPS.map(group => h("optgroup", { label: group.label },
     ...group.folders.map(folder => h("option", { value: `${group.prefix}/${folder}`, text: `${group.label} · ${folder}` }))))) as HTMLSelectElement;
@@ -331,7 +330,7 @@ export function renderEditor() {
     const current = server.files.filter(file => !file.path.startsWith("branding/") && !S.removed.has(`servers/${id}/${file.path}`)).map(file => ({ path: file.path, size: file.size, pending: false }));
     const pending = [...S.uploads.values()].filter(upload => upload.path.startsWith(`servers/${id}/`) && !upload.path.startsWith(`servers/${id}/branding/`)).map(upload => ({ path: upload.path.slice(`servers/${id}/`.length), size: upload.size, pending: true }));
     const rows = [...current.filter(file => !pending.some(p => p.path === file.path)), ...pending];
-    const fileRow = (file: (typeof rows)[number]) => h("div", { class: "setting-row" },
+    const fileRow = (file: (typeof rows)[number]) => h("div", { class: "setting-row" }, rowIcon(FileIcon),
       h("div", { class: "setting-main" }, h("strong", { text: file.path.split("/").pop() ?? file.path }), h("span", { class: `setting-meta${file.pending ? " owner-dirty" : ""}`, text: `${file.path.split("/").slice(1, -1).join("/")} · ${sizeLabel(file.size)}${file.pending ? " · sin publicar" : ""}` })),
       h("div", { class: "setting-actions" }, button("Quitar", "danger", () => {
         const full = `servers/${id}/${file.path}`;
@@ -410,12 +409,12 @@ export function renderEditor() {
     }, config.branding?.[key] ? "Cambiar" : "Subir");
     picker.title = help;
     const pickerButton = picker.querySelector("button")!;
-    return h("div", { class: "setting-row owner-media-actions" }, h("div", { class: "setting-main" }, h("strong", { text: label })), h("div", { class: "setting-actions" }, name, preview, picker));
+    return h("div", { class: "setting-row owner-media-actions" }, rowIcon(Image), h("div", { class: "setting-main" }, h("strong", { text: label })), h("div", { class: "setting-actions" }, name, preview, picker));
   };
   const look = group("Apariencia", null,
     mediaRow("logo", "Logo", "PNG, JPG o WebP, hasta 2 MB. Mejor cuadrado"),
-    mediaRow("background", "Fondo", "PNG, JPG o WebP, hasta 2 MB"),
-    h("div", { class: "setting-block owner-look-preview" }, card, backgroundThumb));
+    mediaRow("background", "Fondo", "PNG, JPG o WebP, hasta 2 MB"));
+  const previewCard = group("Vista previa", null, h("div", { class: "setting-block owner-look-preview" }, card, backgroundThumb));
   drawCard(); drawThumb();
 
   const newsCard = group("Noticias del servidor",
@@ -435,13 +434,11 @@ export function renderEditor() {
       S.hooks.toast(`${config.name || id} se quitará cuando publiques.`);
     })));
 
-  // Una sola columna de grupos, como Ajustes y Tu red.
-  const columns = h("div", { class: "settings-list owner-list-view" }, general, titleCard.node, look, memory, mods, files, newsCard, ...(unsaved ? [] : [danger]));
+  const columns = split([general, titleCard.node, look, memory, mods, files, newsCard, ...(unsaved ? [] : [danger])], [previewCard]);
   const editor = h("div", { class: "owner-editor" }, back, heading, columns, editorBar);
   // Los campos cambian config directamente; tras cada edición se recalcula el aviso.
   for (const type of ["input", "change"]) editor.addEventListener(type, () => setTimeout(refreshBar));
   editor.addEventListener("click", () => setTimeout(() => refreshBar(false)));
   refreshBar();
-  parkCover(false);
   root.replaceChildren(editor);
 }

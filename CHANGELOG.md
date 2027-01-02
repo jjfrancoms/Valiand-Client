@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.10
+
+- **Mismo estilo en Ajustes, Rendimiento, Biblioteca y Owner:** cada opción es una fila con su icono, su nombre, su estado y el control a la derecha. Lo activado se ve en verde. Los mods, packs y shaders se activan con un interruptor.
+- **Owner en dos columnas:** a la izquierda se edita (servidores, red, Discord y noticias) y a la derecha queda la información: servidor principal, última publicación y cambios sin publicar. Al editar un servidor, a la derecha se ve su vista previa.
+- **Sin portada propia por equipo:** se quitó «Este equipo › Portada de Inicio». El fondo de Inicio es siempre el que publica la red.
+- **Título de Inicio más pequeño:** ocupa alrededor de un tercio menos de ancho y deja ver más el fondo.
+- **Barra de avance al publicar la red:** Owner muestra el porcentaje, el tiempo y la acción en curso con los pasos reales de la publicación, sin salir a GitHub. Si falla, dice en qué paso.
+- **Blockbench se cierra solo:** al pulsar «Usar en Valiand», la ventana se cierra en cuanto el título llega al launcher. Si no se pudo guardar, sigue abierta con tu diseño.
+
 ## 1.0.9
 
 - **Título 3D del servidor en Inicio:** el nombre del servidor principal se ve en letras de bloque arriba de la vista. En Owner › servidor › Título en Inicio se elige entre tres formas:

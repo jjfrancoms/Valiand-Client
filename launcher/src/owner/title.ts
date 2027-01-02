@@ -7,7 +7,8 @@ import { listen } from "@tauri-apps/api/event";
 import { serverTitlePreview } from "./branding";
 import { render } from "./panel";
 import { S } from "./state";
-import { button, checkbox, colorPicker, filePicker, group, h, input, readBase64, row } from "./ui";
+import { button, colorPicker, filePicker, group, h, input, readBase64, row, rowIcon, switchRow } from "./ui";
+import { Box, Sparkles, SquareDashed } from "lucide";
 
 // Un título ya hecho se guarda junto al logo y al fondo del servidor.
 function storeImage(config: ServerConfig, contentBase64: string, ext: "png" | "webp") {
@@ -29,6 +30,8 @@ const listenForTitle = () => listening ??= listen<string>("owner-title-ready", (
   if (!waiting || !storeImage(waiting, payload, "png")) return S.hooks.notice("El servidor de ese título ya no está abierto. Entra a editarlo y vuelve a crear el título.", "error");
   if (current?.config === waiting && current.node.isConnected) current.update(); else if (!S.editing) render();
   S.hooks.notice(`Título de ${waiting.name || "tu servidor"} recibido. Guarda y publica para que lo vean tus jugadores.`, "success");
+  // Solo al llegar bien: si falla, la ventana sigue abierta con el diseño.
+  void invoke("close_title_maker").catch(error => console.error("title-maker", error));
 });
 
 export function titleEditor(id: string, config: ServerConfig, onchange: () => void) {
@@ -95,13 +98,8 @@ export function titleEditor(id: string, config: ServerConfig, onchange: () => vo
     const custom = Boolean(config.title?.image);
     removeImage.hidden = !custom;
     const now = style();
-    const toggle = checkbox(now.enabled, enabled => change({ enabled }, true));
-    toggle.setAttribute("role", "switch");
-    toggle.setAttribute("aria-label", "Mostrar el nombre como título 3D");
-    const outline = checkbox(now.outline !== null, on => change({ outline: on ? "#ffffff" : null }, true));
-    outline.setAttribute("aria-label", "Contorno exterior");
-    body.replaceChildren(row("Mostrar el nombre como título 3D", toggle), ...(!now.enabled ? [] : [row("Minecraft Title Generator", blockbench, upload, removeImage)]), ...(!now.enabled || custom ? [] : [
-      h("div", { class: "setting-row" }, h("div", { class: "setting-main" }, h("strong", { text: "O un estilo rápido" }), h("div", { class: "title-presets" }, ...presets.map(item => item.node), random))),
+    body.replaceChildren(switchRow(Box, "Mostrar el nombre como título 3D", now.enabled, enabled => change({ enabled }, true)), ...(!now.enabled ? [] : [row("Minecraft Title Generator", blockbench, upload, removeImage)]), ...(!now.enabled || custom ? [] : [
+      h("div", { class: "setting-row" }, rowIcon(Sparkles), h("div", { class: "setting-main" }, h("strong", { text: "O un estilo rápido" }), h("div", { class: "title-presets" }, ...presets.map(item => item.node), random))),
       row("Segunda línea", input(now.subtitle, value => change({ subtitle: value }), { class: "setting-input", maxLength: 24, placeholder: "Opcional: Survival, Temporada 2…", "aria-label": "Segunda línea del título" })),
       select("Letras", "letters", LETTERS),
       select("Textura", "texture", TEXTURES),
@@ -109,7 +107,7 @@ export function titleEditor(id: string, config: ServerConfig, onchange: () => vo
       color("Color de arriba", "top"),
       color("Color de abajo", "bottom"),
       color("Borde", "border"),
-      row("Contorno exterior", outline, now.outline === null ? null : colorPicker(now.outline, "#ffffff", value => change({ outline: value ?? "#ffffff" }))),
+      switchRow(SquareDashed, "Contorno exterior", now.outline !== null, on => change({ outline: on ? "#ffffff" : null }, true), now.outline === null ? null : colorPicker(now.outline, "#ffffff", value => change({ outline: value ?? "#ffffff" }))),
     ]));
     markPresets();
   };

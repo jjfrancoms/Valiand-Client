@@ -1,6 +1,6 @@
 // Piezas de interfaz del panel Owner: nodos sin innerHTML, filas, grupos, tarjetas y selector de color.
 
-import { createElement, type IconNode } from "lucide";
+import { createElement, AlignLeft, Blocks, Box, ExternalLink, GitBranch, History, Image, Languages, Layers, Map as MapIcon, MemoryStick, MessageCircle, Network, Palette, Paintbrush, SquareDashed, Subtitles, Tag, Trash2, Type, type IconNode } from "lucide";
 import { S } from "./state";
 
 export const el = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
@@ -63,6 +63,10 @@ export function colorPicker(current: string | null | undefined, fallback: string
   return wrap;
 }
 
+/** Dos columnas: a la izquierda lo que se edita, a la derecha la información. */
+export const split = (main: Node[], side: Node[]) => h("div", { class: "owner-split" },
+  h("div", { class: "owner-main" }, ...main), h("aside", { class: "owner-side", "aria-label": "Información" }, ...side));
+
 /** Icono de un mod de Modrinth; si no tiene, la inicial de su nombre. */
 export function modIcon(title: string, iconUrl: string | null): HTMLElement {
   const initial = (title || "?").slice(0, 1).toUpperCase();
@@ -100,10 +104,21 @@ export const button = (label: string, kind: "primary" | "secondary" | "danger", 
 
 export const field = (label: string, input: HTMLElement, hint?: string) => h("div", { class: "library-select" }, h("label", { text: label, title: hint ?? "" }), input);
 
+export const rowIcon = (icon: IconNode) => createElement(icon, { class: "icon", width: "20", height: "20", "stroke-width": "1.75", "aria-hidden": "true" });
+
+// Icono de cada fila según cómo empieza su nombre.
+const ROW_ICONS: [string, IconNode][] = [
+  ["Nombre", Type], ["Identificador", Tag], ["Dirección", Network], ["Versión de Minecraft", Box], ["Fabric", Layers],
+  ["Descripción", AlignLeft], ["Mapa", MapIcon], ["Recomendada", MemoryStick], ["Mínima", MemoryStick], ["Eliminar", Trash2],
+  ["Color", Palette], ["Logo", Image], ["Fondo", Image], ["Invitación", MessageCircle], ["Botón", ExternalLink],
+  ["GitHub", GitBranch], ["Última", History], ["Todavía", History], ["Minecraft Title", Blocks], ["Segunda", Subtitles],
+  ["Letras", Languages], ["Textura", Paintbrush], ["Profundidad", Layers], ["Borde", SquareDashed], ["Contorno", SquareDashed],
+];
+
 // Grupos y filas con el mismo estilo que Ajustes: cada fila es un nombre (con
 // una línea de estado opcional debajo) y sus controles a la derecha.
 export const statusRow = (label: string, status: Node | null, ...controls: (Node | null)[]) =>
-  h("div", { class: "setting-row" }, h("div", { class: "setting-main" }, h("strong", { text: label }), status), h("div", { class: "setting-actions" }, ...controls));
+  h("div", { class: "setting-row" }, rowIcon(ROW_ICONS.find(([start]) => label.startsWith(start))?.[1] ?? Tag), h("div", { class: "setting-main" }, h("strong", { text: label }), status), h("div", { class: "setting-actions" }, ...controls));
 
 export const row = (label: string, ...controls: (Node | null)[]) => statusRow(label, null, ...controls);
 
@@ -112,18 +127,15 @@ export const group = (title: string | HTMLElement, action: Node | null, ...rows:
     h("div", { class: "settings-group-head" }, typeof title === "string" ? h("h4", { class: "settings-group-title", text: title }) : title, action),
     h("div", { class: "settings-group-body" }, ...rows));
 
-// Opción de activar/desactivar como tarjeta (igual que en Ajustes). Van
-// dentro de un setGrid() para que se ordenen en cuadrícula.
-export const switchTile = (icon: IconNode, label: string, checked: boolean, onchange: (value: boolean) => void) => {
+// Opción de activar/desactivar (igual que en Ajustes): el estado lo escribe el CSS.
+export const switchRow = (icon: IconNode, label: string, checked: boolean, onchange: (value: boolean) => void, ...controls: (Node | null)[]) => {
   const box = checkbox(checked, onchange);
   box.setAttribute("role", "switch");
-  return h("label", { class: "setting-tile" },
-    h("span", { class: "setting-tile-head" }, h("span", { class: "setting-tile-icon" }, createElement(icon, { width: "18", height: "18", "stroke-width": "1.75", "aria-hidden": "true" })), box),
-    h("strong", { text: label }),
-    h("small", { class: "setting-tile-state", "aria-hidden": "true" }));
+  box.setAttribute("aria-label", label);
+  return h(controls.length ? "div" : "label", { class: "setting-row" }, rowIcon(icon),
+    h("div", { class: "setting-main" }, h("strong", { text: label }), h("small", { class: "setting-state", "aria-hidden": "true" })),
+    ...controls, box);
 };
-
-export const setGrid = (...tiles: Node[]) => h("div", { class: "setting-grid" }, ...tiles);
 
 export const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 

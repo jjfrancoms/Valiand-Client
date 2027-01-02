@@ -12,6 +12,7 @@ use reqwest::header::{HeaderMap, HeaderValue, ACCEPT, AUTHORIZATION};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
+use tauri::Emitter;
 
 use crate::network::NetworkConfig;
 
@@ -236,6 +237,33 @@ pub struct OwnerRun {
     created_at: Option<String>,
     url: Option<String>,
     head_sha: Option<String>,
+    progress: Option<RunProgress>,
+}
+
+/// Pasos de la publicación que GitHub ya terminó y el que está haciendo (o el
+/// que falló).
+#[derive(Serialize, Debug, PartialEq)]
+pub struct RunProgress {
+    done: usize,
+    total: usize,
+    step: Option<String>,
+}
+
+fn run_progress(jobs: &Value) -> Option<RunProgress> {
+    let steps = jobs["jobs"].get(0)?["steps"].as_array()?;
+    if steps.is_empty() {
+        return None;
+    }
+    let completed = |step: &&Value| step["status"] == "completed";
+    let current = steps
+        .iter()
+        .find(|step| step["conclusion"] == "failure")
+        .or_else(|| steps.iter().find(|step| !completed(step)));
+    Some(RunProgress {
+        done: steps.iter().filter(completed).count(),
+        total: steps.len(),
+        step: current.and_then(|step| step["name"].as_str().map(str::to_string)),
+    })
 }
 
 #[derive(Serialize)]
@@ -257,6 +285,7 @@ fn run_from(value: &Value) -> OwnerRun {
         created_at: text("created_at"),
         url: text("html_url"),
         head_sha: text("head_sha"),
+        progress: None,
     }
 }
 
@@ -590,8 +619,16 @@ fn pretty(value: &Value) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub async fn owner_publish(request: OwnerPublishRequest) -> Result<OwnerPublishResult, String> {
+pub async fn owner_publish(
+    app: tauri::AppHandle,
+    request: OwnerPublishRequest,
+) -> Result<OwnerPublishResult, String> {
     validate_request(&request)?;
+    // Cada archivo cuenta uno; además, leer la red, crear el commit y moverlo.
+    let total = request.uploads.len() + 3;
+    let report = |done: usize| {
+        let _ = app.emit_to("main", "owner-publish-progress", json!({ "done": done, "total": total }));
+    };
     let (client, repo) = connected_client()?;
     let info = get(&client, &format!("/repos/{repo}")).await?;
     let branch = info["default_branch"]
@@ -611,6 +648,8 @@ pub async fn owner_publish(request: OwnerPublishRequest) -> Result<OwnerPublishR
         .as_str()
         .unwrap_or_default()
         .to_string();
+
+    report(1);
 
     let mut entries: Vec<Value> = Vec::new();
     let mut touched = BTreeSet::new();
@@ -634,7 +673,7 @@ pub async fn owner_publish(request: OwnerPublishRequest) -> Result<OwnerPublishR
             &mut entries,
         );
     }
-    for upload in &request.uploads {
+    for (index, upload) in request.uploads.iter().enumerate() {
         let blob = github(
             &client,
             reqwest::Method::POST,
@@ -648,6 +687,7 @@ pub async fn owner_publish(request: OwnerPublishRequest) -> Result<OwnerPublishR
             json!({ "sha": sha }),
             &mut entries,
         );
+        report(index + 2);
     }
     let mut removals: Vec<String> = request
         .removed_files
@@ -704,6 +744,7 @@ pub async fn owner_publish(request: OwnerPublishRequest) -> Result<OwnerPublishR
         .as_str()
         .ok_or("GitHub no creó el commit")?
         .to_string();
+    report(total - 1);
     github(
         &client,
         reqwest::Method::PATCH,
@@ -730,7 +771,17 @@ pub async fn owner_publish_status(commit_sha: String) -> Result<Option<OwnerRun>
         ),
     )
     .await?;
-    Ok(runs["workflow_runs"].get(0).map(run_from))
+    let Some(value) = runs["workflow_runs"].get(0) else {
+        return Ok(None);
+    };
+    let mut run = run_from(value);
+    // El avance es un extra: si no se puede leer, el estado sigue valiendo.
+    if let Some(id) = value["id"].as_u64() {
+        if let Ok(jobs) = get(&client, &format!("/repos/{repo}/actions/runs/{id}/jobs")).await {
+            run.progress = run_progress(&jobs);
+        }
+    }
+    Ok(Some(run))
 }
 
 #[derive(Serialize)]
@@ -966,6 +1017,27 @@ mod tests {
         ] {
             assert!(validate_upload_path(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn run_progress_follows_github_steps() {
+        let step = |name: &str, status: &str, conclusion: Value| json!({ "name": name, "status": status, "conclusion": conclusion });
+        let jobs = |steps: Vec<Value>| json!({ "jobs": [{ "steps": steps }] });
+        assert_eq!(run_progress(&json!({ "jobs": [] })), None);
+        assert_eq!(run_progress(&jobs(vec![])), None);
+        let running = run_progress(&jobs(vec![
+            step("a", "completed", json!("success")),
+            step("b", "in_progress", Value::Null),
+            step("c", "queued", Value::Null),
+        ]))
+        .unwrap();
+        assert_eq!((running.done, running.total, running.step.as_deref()), (1, 3, Some("b")));
+        let failed = run_progress(&jobs(vec![
+            step("a", "completed", json!("failure")),
+            step("b", "completed", json!("skipped")),
+        ]))
+        .unwrap();
+        assert_eq!(failed.step.as_deref(), Some("a"));
     }
 
     #[test]

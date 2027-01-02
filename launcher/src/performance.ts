@@ -2,9 +2,10 @@
 
 import { confirmAction, pickFile } from "./dialogs";
 import { invoke } from "@tauri-apps/api/core";
+import { BedDouble, Gamepad2, Swords, Trophy, type IconNode } from "lucide";
 import type { RuntimeStatus, HardwareProfile, BenchmarkReport, SystemTelemetry, ModImpactReport, ManagedInstance, GameMode, JavaPreset } from "./types";
 import { state } from "./state";
-import { el } from "./dom";
+import { el, settingRow } from "./dom";
 import { refresh } from "./instances";
 import { gameIsRunning } from "./launch";
 import { showInstanceContent } from "./library-tools";
@@ -74,16 +75,14 @@ export async function saveJavaSettings() {
   } catch (error) { javaFeedback(String(error), "error"); }
 }
 
+const MODE_ICONS: Record<string, IconNode> = { bedwars: BedDouble, uhc: Trophy, practica: Swords };
+
 export async function refreshGameModes() {
   const list = el("#game-mode-list");
   try {
     const modes = await invoke<GameMode[]>("list_game_modes", { instanceId: state.selectedInstanceId });
     list.replaceChildren(...modes.map(mode => {
-      const row = document.createElement("div"); row.className = "content-entry";
-      const copy = document.createElement("div");
-      const title = Object.assign(document.createElement("strong"), { textContent: mode.active ? `${mode.label} · activo` : mode.label });
-      const detail = Object.assign(document.createElement("small"), { textContent: mode.customized ? `Personalizado · ${mode.keybindCount} keybinds` : mode.description });
-      copy.append(title, detail);
+      const detail = mode.customized ? `Personalizado · ${mode.keybindCount} keybinds` : mode.description;
       const actions = document.createElement("div"); actions.className = "account-actions";
       const use = Object.assign(document.createElement("button"), { className: mode.active ? "secondary" : "primary", textContent: "Usar" });
       use.addEventListener("click", async () => {
@@ -99,7 +98,7 @@ export async function refreshGameModes() {
         catch (error) { showNotice(String(error), "error"); }
       });
       actions.append(use, save);
-      row.append(copy, actions); return row;
+      return settingRow(MODE_ICONS[mode.id] ?? Gamepad2, mode.label, mode.active ? `Activo · ${detail}` : detail, mode.active, actions);
     }));
   } catch (error) {
     list.textContent = `No se pudieron leer los modos: ${String(error)}`;

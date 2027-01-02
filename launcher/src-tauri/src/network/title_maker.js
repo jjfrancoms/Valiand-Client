@@ -154,7 +154,8 @@
         reader.readAsDataURL(blob);
       });
       await window.__TAURI_INTERNALS__.invoke("plugin:title-maker|title_ready", { image });
-      say("Listo: tu título ya está en Valiand. Puedes cambiarlo y enviarlo otra vez, o cerrar esta ventana.");
+      // El launcher cierra esta ventana al guardarlo; si sigue abierta, no pudo.
+      say("Enviado a Valiand. Si esta ventana no se cierra, mira el aviso en el launcher.");
     } catch (error) { say(error.message || String(error), true); }
     finally { use.disabled = false; }
   };
