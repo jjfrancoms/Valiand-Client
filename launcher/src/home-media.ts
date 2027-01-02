@@ -1,13 +1,10 @@
-// Portada de Inicio: fondo propio o de la red, y vista previa del Owner.
+// Fondo de Inicio de la red y vista previa del Owner.
 
 import { type HomeBranding } from "./owner";
 import { state } from "./state";
 import { el } from "./dom";
 import { SAFE_COLOR } from "./network-ui";
-import { showNotice } from "./notice";
 import { switchView } from "./views";
-
-export let backgroundObjectUrl: string | null = null;
 
 export const mediaDatabase = () => new Promise<IDBDatabase>((resolve, reject) => {
   const request = indexedDB.open("valiand-media", 1);
@@ -49,11 +46,7 @@ export async function removeAsset(key: string) {
   database.close();
 }
 
-// Fondo de Inicio: la portada propia del jugador manda; si no tiene, se usa
-// la de la red. Puede ser imagen, GIF, WebP animado o video en bucle.
-export let localCover = false;
-
-
+// Fondo de Inicio: puede ser imagen, GIF, WebP animado o video en bucle.
 export function setStageMedia(src: string | null, video: boolean) {
   const image = el<HTMLImageElement>("#custom-background");
   const player = el<HTMLVideoElement>("#custom-background-video");
@@ -144,47 +137,10 @@ export function endHomePreview() {
   setStageMedia(saved.media, saved.video);
 }
 
-export function displayBackground(blob: Blob | null) {
-  if (backgroundObjectUrl) {
-    URL.revokeObjectURL(backgroundObjectUrl);
-    backgroundObjectUrl = null;
-  }
-  el("#remove-background").hidden = !blob;
-  localCover = Boolean(blob);
-  if (!blob) {
-    // Sin portada propia vuelve el fondo de la red, si hay.
-    setStageMedia(state.networkBackground, state.networkBackground?.startsWith("data:video/") ?? false);
-    return;
-  }
-  backgroundObjectUrl = URL.createObjectURL(blob);
-  setStageMedia(backgroundObjectUrl, blob.type.startsWith("video/"));
-}
-
+// Antes cada equipo podía elegir su propia portada. Ya no: el fondo es siempre el
+// de la red, y aquí se borra la copia que guardó el launcher.
 export function setupHomeMedia() {
+  void removeAsset("home-background").catch(() => undefined);
   document.addEventListener("visibilitychange", syncBackgroundPlayback);
   el("#home-preview-exit").addEventListener("click", () => switchView("owner"));
-  el<HTMLInputElement>("#background-file").addEventListener("change", async event => {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (!file) return;
-    const video = file.type === "video/mp4" || file.type === "video/webm";
-    if (!file.type.startsWith("image/") && !video) return showNotice("Selecciona una imagen, GIF o video MP4/WebM.", "error");
-    const limit = video ? 50 : 20;
-    if (file.size > limit * 1024 * 1024) return showNotice(`El archivo no puede superar ${limit} MB.`, "error");
-    try {
-      await saveAsset("home-background", file);
-      displayBackground(file);
-      showNotice("Portada personalizada guardada.", "success");
-    } catch (error) {
-      showNotice(`No se pudo guardar la portada: ${String(error)}`, "error");
-    }
-  });
-  el("#remove-background").addEventListener("click", async () => {
-    try {
-      await removeAsset("home-background");
-      displayBackground(null);
-      showNotice("Portada personalizada eliminada.", "success");
-    } catch (error) {
-      showNotice(`No se pudo quitar la portada: ${String(error)}`, "error");
-    }
-  });
 }

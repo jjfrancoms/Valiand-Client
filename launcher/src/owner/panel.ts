@@ -3,29 +3,20 @@
 import { invoke } from "@tauri-apps/api/core";
 import { S } from "./state";
 import { brandingName, isBranding, previewHome } from "./branding";
+import { GitBranch, History, Server, type IconNode } from "lucide";
 import { disconnect, openGitHub, openTokenDialog } from "./connection";
 import { discordEditor } from "./discord";
 import { newServer, openEditor, renderEditor } from "./editor";
 import { openPublishDialog } from "./publish";
 import type { News, OwnerNetwork } from "./types";
-import { button, clone, colorPicker, el, field, filePicker, group, h, input, kicker, readBase64, row, same, titleBlock } from "./ui";
+import { button, clone, colorPicker, el, field, filePicker, group, h, input, kicker, readBase64, row, rowIcon, same, split, titleBlock } from "./ui";
 
 // ── Carga y borrador ───────────────────────────────────────────────────────
 export function resetDraft() {
   S.deleted = new Set(); S.uploads = new Map(); S.removed = new Set(); S.editing = null;
 }
 
-// La portada es de este equipo, no del servidor: en el editor se oculta para
-// no mezclarla con la apariencia que verán los jugadores.
-export function parkCover(visible = true) {
-  S.coverCard ??= document.querySelector<HTMLElement>(".owner-cover");
-  if (!S.coverCard) return;
-  el("#owner-root").before(S.coverCard);
-  S.coverCard.hidden = !visible;
-}
-
 export function setOwnerRoot(...children: Node[]) {
-  parkCover();
   el("#owner-root").replaceChildren(...children);
 }
 
@@ -112,24 +103,40 @@ function publishedPrimaryId(): string {
 // Mientras GitHub publica no se puede editar: el borrador se vuelve a leer al
 // terminar.
 export function showPublishing() {
-  setOwnerRoot(h("article", { class: "panel owner-publishing", role: "status" },
+  if (!document.querySelector(".owner-publishing")) setOwnerRoot(h("article", { class: "panel owner-publishing" },
     h("span", { class: "owner-spinner", "aria-hidden": "true" }),
-    h("div", {}, kicker(`PUBLICANDO · PASO ${S.progress.step} DE 3`), h("h3", { text: S.progress.action }),
+    h("div", { class: "owner-publishing-body" }, h("span", { class: "panel-kicker", "data-publish": "step" }), h("h3", { role: "status", "data-publish": "action" }),
+      h("div", { class: "owner-bar", role: "progressbar", "aria-label": "Avance de la publicación", "aria-valuemin": "0", "aria-valuemax": "100" }, h("span", {})),
+      h("p", { class: "muted-copy", "data-publish": "percent" }),
       h("ul", { class: "owner-publishing-list" }, ...S.progress.changes.map(text => h("li", { text }))),
       h("p", { class: "muted-copy", text: "Puedes seguir usando el launcher: te avisamos al terminar." }))));
+  paintProgress();
+}
+
+// La misma barra se ve en la ventana de publicar y en el panel.
+export function paintProgress() {
+  const { step, action, percent, seconds } = S.progress;
+  const time = seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+  const texts: Record<string, string> = { step: `PUBLICANDO · PASO ${step} DE 3`, action, percent: `${percent} % · ${time}` };
+  // Solo lo que cambió, para que el lector de pantalla no repita la acción.
+  document.querySelectorAll<HTMLElement>("[data-publish]").forEach(node => { const text = texts[node.dataset.publish!]; if (node.textContent !== text) node.textContent = text; });
+  document.querySelectorAll<HTMLElement>(".owner-bar").forEach(bar => {
+    bar.setAttribute("aria-valuenow", String(percent));
+    bar.dataset.state = percent === 100 ? "done" : S.publishing ? "run" : "fail";
+    (bar.firstElementChild as HTMLElement).style.width = `${percent}%`;
+  });
 }
 
 // ── Vista principal ────────────────────────────────────────────────────────
 export function render() {
   if (S.editing) { renderEditor(); return; }
   if (!S.original || !S.network) return;
-  const pending = changes();
   const root = el("#owner-root");
   const heading = h("div", { class: "library-heading" },
     h("div", {}, kicker("OWNER"), h("h2", { text: "Tu red" })),
     h("div", { class: "actions owner-actions" },
-      pending.length ? h("span", { class: "state-pill owner-pending", text: `${pending.length} cambio${pending.length === 1 ? "" : "s"} sin publicar` }) : null,
-      button("Publicar cambios", "primary", openPublishDialog, { disabled: !pending.length })));
+      h("span", { class: "state-pill owner-pending", hidden: true }),
+      button("Publicar cambios", "primary", openPublishDialog, { disabled: true })));
 
   const net = S.network;
   net.branding ??= {};
@@ -166,7 +173,7 @@ export function render() {
     row("Nombre", nameInput),
     row("Color", h("span", { class: "setting-value", text: net.branding.accent ?? "Sin color" }), color),
     mediaRow("logo", "Logo", "PNG, JPG o WebP, hasta 2 MB"),
-    mediaRow("background", "Fondo de Inicio", "PNG, JPG, WebP o GIF hasta 2 MB; MP4 o WebM hasta 10 MB. Se usa si el jugador no puso su propia portada"));
+    mediaRow("background", "Fondo de Inicio", "PNG, JPG, WebP o GIF hasta 2 MB; MP4 o WebM hasta 10 MB"));
 
   const discordCard = discordEditor(net);
 
@@ -177,11 +184,11 @@ export function render() {
   for (const [id, server] of S.servers) {
     const prev = S.original.servers.find(item => item.id === id);
     const dirty = !prev || !same(prev.config, server.config) || [...S.uploads.keys(), ...S.removed].some(path => path.startsWith(`servers/${id}/`));
-    serverRows.push(h("div", { class: "setting-row" },
+    serverRows.push(h("div", { class: `setting-row${id === published ? " is-on" : ""}` }, rowIcon(Server),
       h("div", { class: "setting-main" }, h("strong", { text: server.config.name || id }),
         h("span", { class: `setting-meta${dirty ? " owner-dirty" : ""}`, text: `${server.config.address || "sin dirección"} · ${server.config.minecraft} · ${(server.config.modrinth ?? []).length} mods${dirty ? " · sin publicar" : ""}` })),
       id === primary && id === published ? h("span", { class: "state-pill good", text: "Principal", title: "PLAY entra a este servidor" }) : null,
-      id === primary && id !== published ? h("span", { class: "state-pill owner-pending-primary", text: primarySaved ? "Principal · no publicado" : "Principal al publicar", title: primarySaved ? "Está guardado en GitHub, pero la publicación no terminó. Revísala en «Publicación»" : "Tus jugadores lo verán cuando publiques" }) : null,
+      id === primary && id !== published ? h("span", { class: "state-pill owner-pending-primary", text: primarySaved ? "Principal · no publicado" : "Principal al publicar", title: primarySaved ? "Está guardado en GitHub, pero la publicación no terminó. Revísala en «Estado»" : "Tus jugadores lo verán cuando publiques" }) : null,
       id !== primary && id === published ? h("span", { class: "state-pill", text: "Principal ahora", title: "Es el que ven tus jugadores hasta que publiques" }) : null,
       // Pide publicar enseguida: sin publicar, nadie ve el cambio.
       id === primary ? null : button("Hacer principal", "secondary", () => { net.primaryServer = id; render(); S.hooks.toast(id === published ? `${server.config.name || id} sigue como principal.` : `${server.config.name || id} será el principal cuando publiques.`); if (changes().length) openPublishDialog(); }, { title: "PLAY entrará a este servidor" }),
@@ -189,34 +196,47 @@ export function render() {
   }
   if (!serverRows.length) serverRows.push(h("div", { class: "setting-row setting-empty", text: "Todavía no tienes servidores." }));
   const serversCard = group("Servidores", button("Añadir servidor", "secondary", newServer),
-    h("div", { class: "setting-row" }, h("p", { class: "setting-status", text: "PLAY lleva a tus jugadores al servidor principal. Las noticias de la red y las de ese servidor aparecen en Noticias." })),
     ...serverRows);
 
   const newsCard = group("Noticias",
     button("Añadir noticia", "secondary", () => { net.news = [{ title: "Nueva noticia", body: "", date: new Date().toISOString().slice(0, 10) }, ...(net.news ?? [])].slice(0, 20); render(); S.hooks.toast("Noticia añadida. Escríbela y publica."); }),
     newsEditor(net.news ??= [], render));
 
+  // Columna de información: qué ven ahora los jugadores y cómo fue la última publicación.
+  const info = (icon: IconNode, tone: string, label: string, detail: string, ...controls: (Node | null)[]) => h("div", { class: `setting-row ${tone}` }, rowIcon(icon),
+    h("div", { class: "setting-main" }, h("strong", { text: label }), h("small", { text: detail })), ...controls);
   const run = S.original.lastRun;
-  const runLabel = !run ? "Sin publicaciones todavía" : run.status !== "completed" ? "En curso" : run.conclusion === "success" ? "Correcta" : "Falló";
-  const publishCard = group("Publicación", null,
-    row(run?.createdAt ? `Última: ${new Date(run.createdAt).toLocaleString()}` : "Todavía no publicaste",
-      run ? h("span", { class: `state-pill${run.conclusion === "success" ? " good" : ""}`, text: runLabel }) : null,
-      run?.url ? button("Ver en GitHub", "secondary", () => openGitHub(run.url)) : null),
-    row(`GitHub · ${S.status.login ?? ""}`, button("Desconectar", "secondary", () => void disconnect())));
+  const failed = run?.status === "completed" && run.conclusion !== "success";
+  const runLabel = !run ? "Sin publicaciones" : run.status !== "completed" ? "Publicación en curso" : failed ? "La publicación falló" : "Publicación correcta";
+  const liveServer = S.original.servers.find(server => server.id === published);
+  const statusCard = group("Estado", null,
+    info(Server, liveServer ? "is-on" : "", liveServer ? liveServer.config.name || liveServer.id : "Sin servidor", liveServer ? "PLAY entra aquí" : "Añade uno y publica"),
+    info(History, run?.conclusion === "success" ? "is-on" : failed ? "is-bad" : "", runLabel, run?.createdAt ? new Date(run.createdAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "Todavía no publicaste",
+      failed && run?.url ? button("Ver", "secondary", () => openGitHub(run.url), { title: "Ver el error en GitHub" }) : null),
+    info(GitBranch, "", S.status.login ?? "GitHub", "Cuenta de GitHub", button("Salir", "secondary", () => void disconnect(), { title: "Desconectar GitHub" })));
+  const pendingCard = group("Sin publicar", null, h("ul", { class: "owner-pending-list" }));
+  pendingCard.classList.add("owner-pending-card");
 
-  S.coverCard ??= document.querySelector<HTMLElement>(".owner-cover");
-  if (S.coverCard) S.coverCard.hidden = false;
-  const list = h("div", { class: "settings-list owner-list-view" }, red, discordCard, serversCard, newsCard, ...(S.coverCard ? [S.coverCard] : []), publishCard);
-  root.replaceChildren(heading, list);
+  root.replaceChildren(heading, split([serversCard, red, discordCard, newsCard], [statusCard, pendingCard]));
+  refreshPending();
 }
 
+// Actualiza los avisos en su sitio, sin redibujar: así no se pierde el cursor al escribir.
 export function refreshPending() {
-  const pending = changes().length;
+  if (S.editing) return;
+  const pending = changes();
   const pill = document.querySelector<HTMLElement>(".owner-pending");
   const publish = document.querySelector<HTMLButtonElement>(".owner-actions .primary");
-  if (publish) publish.disabled = !pending;
-  if (pill) pill.textContent = `${pending} cambio${pending === 1 ? "" : "s"} sin publicar`;
-  else if (pending && !S.editing) render();
+  const card = document.querySelector<HTMLElement>(".owner-pending-card");
+  if (publish) publish.disabled = !pending.length;
+  if (pill) {
+    pill.hidden = !pending.length;
+    pill.textContent = `${pending.length} cambio${pending.length === 1 ? "" : "s"} sin publicar`;
+  }
+  if (card) {
+    card.hidden = !pending.length;
+    card.querySelector("ul")!.replaceChildren(...pending.map(text => h("li", { text })));
+  }
 }
 
 export function newsEditor(news: News[], rerender: () => void) {

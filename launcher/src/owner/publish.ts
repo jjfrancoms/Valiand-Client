@@ -1,10 +1,10 @@
 // Publicar: un commit con los cambios y seguimiento de la Action que firma la red.
 
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { S } from "./state";
 import { isBranding } from "./branding";
-import { openGitHub } from "./connection";
-import { changes, loadOwnerPanel, render, showPublishing } from "./panel";
+import { changes, loadOwnerPanel, paintProgress, render, showPublishing } from "./panel";
 import type { OwnerRun } from "./types";
 import { el, h } from "./ui";
 
@@ -18,7 +18,6 @@ export function openPublishDialog() {
   el<HTMLButtonElement>("#owner-publish-confirm").hidden = false;
   el<HTMLButtonElement>("#owner-publish-confirm").disabled = false;
   el<HTMLButtonElement>("#owner-publish-cancel").textContent = "Cancelar";
-  el<HTMLButtonElement>("#owner-publish-github").hidden = true;
   el<HTMLDialogElement>("#owner-publish-dialog").showModal();
 }
 
@@ -28,11 +27,45 @@ export function setStep(index: number, state: "done" | "run" | "todo" | "fail") 
 }
 
 // Cuenta la acción en curso en la ventana y en el panel, aunque se cierre una.
-function tell(step: number, action: string) {
+// El porcentaje solo sube con avances reales: guardar llega al 25, los pasos de
+// GitHub al 85 y el 100 es cuando Inicio ya recibe los cambios.
+function tell(step: number, action: string, percent: number) {
   S.progress.step = step;
   S.progress.action = action;
-  el("#owner-publish-message").textContent = action;
-  if (S.publishing) showPublishing();
+  S.progress.percent = Math.max(S.progress.percent, Math.round(percent));
+  if (S.publishing) showPublishing(); else paintProgress();
+}
+
+let clock: number | undefined;
+function startClock() {
+  S.progress.startedAt = Date.now();
+  S.progress.seconds = 0;
+  window.clearInterval(clock);
+  clock = window.setInterval(() => {
+    S.progress.seconds = Math.floor((Date.now() - S.progress.startedAt) / 1000);
+    paintProgress();
+  }, 1000);
+}
+
+function finish(action: string) {
+  window.clearInterval(clock);
+  S.publishing = false;
+  S.progress.action = action;
+  paintProgress();
+}
+
+let listening: Promise<unknown> | null = null;
+const listenForSaving = () => listening ??= listen<{ done: number; total: number }>("owner-publish-progress", ({ payload }) => {
+  if (S.publishing && S.progress.step === 1) tell(1, "Guardando tus cambios en GitHub…", 25 * payload.done / payload.total);
+});
+
+// Nombres de los pasos de .github/workflows/network.yml.
+function runAction(step: string | null | undefined): string {
+  if (!step) return "Terminando…";
+  if (step.startsWith("Generate")) return "Firmando tu red…";
+  if (step.startsWith("Check")) return "Comprobando la firma…";
+  if (step.startsWith("Publish")) return "Subiendo los archivos para tus jugadores…";
+  return step.startsWith("Post") || step.startsWith("Complete") ? "Terminando…" : "Preparando la publicación…";
 }
 
 export async function publish() {
@@ -44,7 +77,9 @@ export async function publish() {
   el("#owner-publish-progress").hidden = false;
   S.progress.changes = list;
   S.publishing = true;
-  tell(1, "Guardando tus cambios en GitHub…");
+  S.progress.percent = 0;
+  startClock();
+  tell(1, "Guardando tus cambios en GitHub…", 0);
   setStep(0, "run"); setStep(1, "todo"); setStep(2, "todo");
   const referenced = new Set<string>();
   if (S.network.branding?.logo) referenced.add(String(S.network.branding.logo));
@@ -54,7 +89,7 @@ export async function publish() {
   const finalUploads = [...S.uploads.values()].filter(upload => !isBranding(upload.path) || referenced.has(upload.path));
   const previous = S.hooks.publishedSequence();
   try {
-    await previous;
+    await Promise.all([previous, listenForSaving()]);
     const result = await invoke<{ commitSha: string; commitUrl: string | null }>("owner_publish", {
       request: {
         baseSha: S.original.baseSha,
@@ -71,54 +106,57 @@ export async function publish() {
     el<HTMLButtonElement>("#owner-publish-cancel").textContent = "Cerrar";
     S.original = null;
     S.editing = null;
-    tell(2, "GitHub está firmando y subiendo tu red. Suele tardar menos de un minuto…");
+    tell(2, "Esperando turno en GitHub…", 25);
     void followRun(result.commitSha, await previous);
   } catch (error) {
     // No se guardó nada: el borrador sigue intacto para reintentar.
-    S.publishing = false;
+    finish(String(error));
     render();
     S.hooks.notice(`No se pudo guardar en GitHub: ${String(error)}`, "error");
     setStep(0, "fail");
-    el("#owner-publish-message").textContent = String(error);
     confirm.hidden = true;
     el<HTMLButtonElement>("#owner-publish-cancel").textContent = "Cerrar";
   }
 }
 
 export async function followRun(sha: string, previous: number) {
-  const github = el<HTMLButtonElement>("#owner-publish-github");
-  for (let attempt = 0; attempt < 60; attempt += 1) {
-    await new Promise(resolve => setTimeout(resolve, 5000));
+  const started = Date.now();
+  while (Date.now() - started < 300_000) {
+    // Suele tardar unos 20 s; pasado un minuto se pregunta con menos frecuencia.
+    await new Promise(resolve => setTimeout(resolve, Date.now() - started < 60_000 ? 2000 : 5000));
     let run: OwnerRun | null = null;
     try { run = await invoke<OwnerRun | null>("owner_publish_status", { commitSha: sha }); } catch { continue; }
     if (!run) continue;
-    github.hidden = !run.url;
-    github.onclick = () => openGitHub(run!.url);
-    if (run.status !== "completed") continue;
+    const { progress } = run;
+    if (run.status !== "completed") {
+      if (progress) tell(2, runAction(progress.step), 25 + 60 * progress.done / progress.total);
+      continue;
+    }
     if (run.conclusion === "success") {
       setStep(1, "done"); setStep(2, "run");
-      tell(3, "Comprobando que los cambios ya llegan a tu Inicio…");
+      tell(3, "Comprobando que los cambios ya llegan a tu Inicio…", 85);
       const shown = await S.hooks.showPublished(previous);
       if (shown) {
         setStep(2, "done");
-        el("#owner-publish-message").textContent = `Listo: tu Inicio ya muestra los cambios.${shown.primary ? ` Servidor principal: ${shown.primary}.` : ""} Tus jugadores los ven al abrir Valiand.`;
+        S.progress.percent = 100;
+        finish(`Listo: tu Inicio ya muestra los cambios.${shown.primary ? ` Servidor principal: ${shown.primary}.` : ""} Tus jugadores los ven al abrir Valiand.`);
         S.hooks.toast(shown.primary ? `Publicado. Servidor principal: ${shown.primary}.` : "Tu red quedó publicada.");
       } else {
         setStep(2, "fail");
-        el("#owner-publish-message").textContent = "GitHub publicó los cambios, pero este launcher todavía no los recibe. Vuelve a abrirlo en unos minutos para comprobarlo.";
+        finish("Los cambios se publicaron, pero este launcher todavía no los recibe. Vuelve a abrirlo en unos minutos para comprobarlo.");
         S.hooks.notice("Tu red se publicó, pero este launcher todavía no recibe los cambios. Vuelve a abrirlo en unos minutos.", "neutral");
       }
     } else {
+      const where = progress?.step ? ` Falló en: ${runAction(progress.step).replace("…", "").toLowerCase()}.` : "";
       setStep(1, "fail");
-      el("#owner-publish-message").textContent = "La Action falló y no publicó nada: tus jugadores siguen con la versión anterior. Revisa el detalle en GitHub.";
-      S.hooks.notice("La publicación de tu red falló. Abre el detalle en GitHub desde el panel de owner.", "error");
+      finish(`No se publicó nada: tus jugadores siguen con la versión anterior.${where}`);
+      S.hooks.notice(`La publicación de tu red falló y tus jugadores siguen con la versión anterior.${where}`, "error");
     }
-    S.publishing = false;
     void loadOwnerPanel(true);
     return;
   }
-  S.hooks.notice("GitHub sigue preparando tu red. Revisa el estado en GitHub.", "neutral");
-  el("#owner-publish-message").textContent = "La Action sigue en curso. Revisa su estado en GitHub.";
-  S.publishing = false;
+  setStep(1, "fail");
+  finish("GitHub está tardando más de lo normal. Vuelve a abrir Owner en unos minutos para ver si terminó.");
+  S.hooks.notice("La publicación está tardando más de lo normal. Vuelve a abrir Owner en unos minutos para ver si terminó.", "neutral");
   void loadOwnerPanel(true);
 }

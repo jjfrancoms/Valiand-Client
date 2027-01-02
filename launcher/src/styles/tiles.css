@@ -1,73 +1,67 @@
-/* Opciones y herramientas en tarjetas de una sola acción. */
+/* Filas de Ajustes, Rendimiento, Biblioteca y Owner. Todas son iguales: icono
+   en un recuadro, nombre, una línea de estado debajo y el control a la
+   derecha. El recuadro y el estado se ponen verdes cuando está activado.    */
+.setting-row > .icon, .setting-row > svg.brand, .setting-row > .brand-icon,
+.card-head > .icon, .card-head > svg.brand, .panel .card-row > .icon, .panel .card-row > svg.brand {
+  box-sizing: border-box; flex: none; width: 38px; height: 38px; margin: 0; padding: 10px; border-radius: 10px;
+  background: color-mix(in srgb, var(--gray-19) 6%, transparent); color: var(--ui-text-2);
+  transition: background .16s ease, color .16s ease;
+}
+.setting-row { min-height: 64px; padding: 12px 18px; gap: 16px; }
+.setting-main strong, .panel .card-row > .card-text strong { color: var(--ui-text); font-size: 14px; font-weight: 600; line-height: 1.35; }
+.setting-state { color: var(--ui-text-3) !important; font-weight: 500; transition: color .16s ease; }
+.setting-row:has(input[role="switch"]) .setting-state:empty { display: block; }
+.setting-row:has(input[role="switch"]) .setting-state:empty::before { content: "Desactivado"; }
+.setting-row:has(input[role="switch"]:checked) .setting-state:empty::before { content: "Activado"; }
+.setting-row:has(input[role="switch"]:checked) .setting-state, .setting-row.is-on .setting-state { color: var(--success-soft) !important; }
+.setting-row:has(input[role="switch"]:checked) > .icon, .setting-row.is-on > .icon,
+.panel .card-row:has(> .tile-status[data-kind="ok"]) > .icon { background: color-mix(in srgb, var(--success) 20%, transparent); color: var(--success-soft); }
+.panel .card-row:has(> .tile-status[data-kind="error"]) > .icon { background: color-mix(in srgb, var(--danger-soft) 14%, transparent); color: var(--danger-soft); }
+label.setting-row:hover { background: color-mix(in srgb, var(--gray-19) 2%, transparent); }
+.card > .setting-row { border-top: 1px solid var(--ui-line); padding-inline: 22px; }
+.card-head { align-items: center; gap: 16px; }
+.setting-row > .owner-mod-icon { width: 38px; height: 38px; border-radius: 10px; }
+@media (prefers-reduced-motion: reduce) { .setting-row > .icon, .panel .card-row > .icon, .setting-state { transition: none; } }
 
-/* ── Opciones en tarjetas ────────────────────────────────────────────────
-   Las opciones de activar/desactivar se muestran como tarjetas en
-   cuadrícula: icono, interruptor, nombre y una línea de estado.
-   Jerarquía: título del grupo › tarjeta › subopción (dentro de la tarjeta
-   de la que depende, separada por una línea).                              */
-.setting-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
-.settings-group-body + .setting-grid { margin-top: 10px; }
-.settings-group-body > .setting-grid { padding: 12px; border-top: 1px solid var(--ui-line); }
-.settings-group-body > .setting-grid:first-child { border-top: 0; }
-.setting-grid-compact { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); width: 100%; }
-.setting-tile { display: flex; flex-direction: column; gap: 12px; min-height: 124px; padding: 14px 14px 0; overflow: hidden; box-sizing: border-box; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-panel); transition: border-color .16s ease, background .16s ease; }
-.setting-tile[hidden], .setting-tile-sub[hidden] { display: none; }
-label.setting-tile, .setting-tile-hit { cursor: pointer; }
-.setting-tile-hit { display: flex; flex: 1; flex-direction: column; gap: 12px; }
-.setting-tile:hover { border-color: var(--ui-line-strong); }
-.settings-group-body .setting-tile { background: var(--ui-panel-2); }
-.setting-tile-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.setting-tile-icon { display: flex; flex: none; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 9px; background: color-mix(in srgb, var(--gray-19) 6%, transparent); color: var(--ui-text-2); transition: background .16s ease, color .16s ease; }
-.setting-tile-icon .icon, .setting-tile-icon svg, .setting-tile-icon .brand-icon { width: 18px; height: 18px; }
-.setting-tile strong { color: var(--ui-text); font-size: 13.5px; font-weight: 600; line-height: 1.35; }
-/* Franja de estado a lo ancho, abajo de la tarjeta (como en los menús de
-   mods de los clientes de Minecraft). */
-.setting-tile-state { display: block; margin: auto -14px 0; padding: 8px 14px; border-top: 1px solid var(--ui-line); background: color-mix(in srgb, var(--gray-19) 3%, transparent); color: var(--ui-text-3); font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-align: center; text-transform: uppercase; transition: background .16s ease, color .16s ease; }
-.setting-tile-state::before { content: "Desactivado"; }
-.setting-tile:has(.setting-tile-head input:checked) { border-color: color-mix(in srgb, var(--gray-19) 26%, transparent); background: var(--gray-04); }
-.setting-tile:has(.setting-tile-head input:checked) .setting-tile-icon { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success-soft); }
-.setting-tile:has(.setting-tile-head input:checked) .setting-tile-state { border-top-color: color-mix(in srgb, var(--success) 30%, transparent); background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success-soft); }
-.setting-tile:has(.setting-tile-head input:checked) .setting-tile-state::before { content: "Activado"; }
-.setting-tile-sub { display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--ui-line); color: var(--ui-text-2); font-size: 12.5px; cursor: pointer; }
-.setting-tile-sub span { flex: 1; }
-.card-wide > .setting-grid-compact .setting-tile { min-height: 108px; }
-@media (prefers-reduced-motion: reduce) { .setting-tile, .setting-tile-icon, .setting-tile-state { transition: none; } }
+.settings-list, .owner-view .settings-stack { grid-template-columns: minmax(0, 1fr); }
+.settings-group-body > .owner-rows + .setting-row { border-top: 1px solid var(--ui-line); }
+.subview-body > .card-body { border-top: 0; }
+.content-search + .content-list, .content-search ~ .content-list { margin-top: 12px; }
 
-/* ── Herramientas en tarjetas (Biblioteca y Rendimiento) ──────────────────
-   El mismo lenguaje que Ajustes: cada herramienta es una tarjeta con su
-   icono en un recuadro, el nombre y sus botones abajo. Las que necesitan
-   todo el ancho (Java, registros, memoria, listas) ocupan la fila entera.   */
-.tile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; padding: 14px; }
-.panel .tile-grid > .card-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); grid-auto-rows: auto; align-content: start; align-items: center; gap: 12px; min-width: 0; padding: 14px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-panel-2); transition: border-color .16s ease; }
+/* Listas que llena el launcher: mods, copias, modos de juego. */
+.setting-list:has(> .setting-row) { gap: 0; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); }
+.setting-list > .setting-row { flex-wrap: wrap; }
+.setting-list > .setting-row > .setting-main { flex: 1 1 160px; }
+.setting-list > .setting-row > .row-status { flex-basis: 100%; }
+.setting-list .setting-main strong { overflow-wrap: anywhere; }
+
+/* ── Herramientas (Biblioteca y Rendimiento) ──────────────────────────────
+   La misma fila. Lo que necesita todo el ancho (Java, memoria) va debajo.   */
+.tile-grid { display: grid; }
+.panel .tile-grid > .card-row { grid-template-columns: 38px minmax(0, 1fr) auto; column-gap: 16px; row-gap: 0; min-width: 0; min-height: 64px; box-sizing: border-box; padding: 12px 22px; border-top: 1px solid var(--ui-line); }
 .panel .tile-grid > .card-row[hidden] { display: none; }
-.panel .tile-grid > .card-row:hover { border-color: var(--ui-line-strong); }
-.panel .tile-grid > .card-row > .icon, .panel .tile-grid > .card-row > svg.brand { box-sizing: border-box; width: 34px; height: 34px; padding: 8px; margin: 0; border-radius: 9px; background: color-mix(in srgb, var(--gray-19) 6%, transparent); color: var(--ui-text-2); }
-.panel .tile-grid > .card-row > .card-text strong { font-size: 13.5px; }
-.panel .tile-grid > .card-row > .card-controls { grid-column: 1 / -1; justify-content: flex-start; align-self: end; }
-.panel .tile-grid > .card-row > .card-wide { grid-column: 1 / -1; }
-.panel .tile-grid .feature-tags { justify-content: flex-start; }
-.panel .tile-grid > .memory-row { grid-template-columns: 34px minmax(0, 1fr) auto; }
-.panel .tile-grid > .memory-row > .card-controls { grid-column: auto; justify-content: flex-end; }
-.panel .tile-grid > .java-settings, .panel .tile-grid > .log-viewer, .panel .tile-grid > .memory-row, .panel .tile-grid > .feature-list, .panel .tile-grid > .performance-bundle { grid-column: 1 / -1; }
-@media (prefers-reduced-motion: reduce) { .panel .tile-grid > .card-row { transition: none; } }
-.panel .tile-grid .card-controls select { width: 100%; min-width: 0; }
+.panel .tile-grid > .card-row > .card-wide { grid-column: 1 / -1; margin-top: 12px; }
+.panel .tile-grid .feature-tags { justify-content: flex-start; margin-top: 8px; }
+.panel .tile-grid > .action-tile { align-content: center; }
+.panel .tile-grid > .action-tile > .icon, .panel .tile-grid > .action-tile > .card-controls { grid-row: 1 / span 2; }
+.panel .tile-grid > .action-tile > .card-text:has(+ .card-controls + .tile-status:empty) { grid-row: 1 / span 2; }
+.panel .tile-grid > .action-tile > .tile-status { grid-column: 2; grid-row: 2; margin-top: 3px; }
+.panel .tile-grid .card-controls select { min-width: 0; width: 180px; }
+@container (max-width: 440px) {
+  .panel .tile-grid > .card-row:not(.action-tile) > .card-controls:has(select) { grid-column: 1 / -1; margin-top: 12px; }
+  .panel .tile-grid .card-controls select { width: 100%; }
+}
 /* Ruta de la instancia en una sola línea; la
    ruta completa queda en el texto emergente. */
 #minecraft-path { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── Información y acciones ──────────────────────────────────────────────
-   Información = datos para leer (etiqueta + valor), sin marco de botón.
-   Acción = una tarjeta con UN botón que hace una sola cosa; su resultado o
-   su error aparece en la misma tarjeta (.tile-status).                     */
-.tool-section { padding: 0 14px; }
+   Información = datos para leer (etiqueta + valor).
+   Acción = una fila con UN botón que hace una sola cosa; su resultado o su
+   error aparece en la misma fila (.tile-status).                           */
 .tool-section + .tool-section, .info-panel + .tool-section { margin-top: 6px; }
-.tool-section-title { margin: 16px 4px 0; color: var(--ui-text-3); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
-.tool-section > .tile-grid { padding: 10px 0 0; }
-.tool-section:last-child { padding-bottom: 14px; }
-.panel .tile-grid > .action-tile { grid-template-columns: 34px minmax(0, 1fr) auto; }
-.panel .tile-grid > .action-tile > .card-controls { grid-column: auto; align-self: center; }
-.panel .tile-grid > .action-tile[hidden] { display: none; }
-.tile-status { grid-column: 1 / -1; color: var(--ui-text-2); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.tool-section-title { margin: 18px 22px 8px; color: var(--ui-text-3); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.tile-status { color: var(--ui-text-2); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
 .tile-status:empty { display: none; }
 .tile-status[data-kind="busy"] { color: var(--ui-text-3); }
 .tile-status[data-kind="ok"] { color: var(--success-soft); }
@@ -77,13 +71,9 @@ label.setting-tile, .setting-tile-hit { cursor: pointer; }
 .info-list > div { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 10px; align-items: baseline; }
 .info-list dt { color: var(--ui-text-3); font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
 .info-list dd { min-width: 0; margin: 0; color: var(--ui-text-2); font-size: 12px; }
-.panel .tile-grid > .info-tile { background: transparent; border-style: dashed; }
-.panel .tile-grid > .info-tile:hover { border-color: var(--ui-line); }
-.panel .tile-grid > .info-tile > .icon { background: transparent; }
 .info-label { display: block; color: var(--ui-text-3); font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
 .info-value { margin: 4px 0 0; color: var(--ui-text); font-size: 13px; }
 .info-value:empty::before { content: "Aparece mientras juegas."; color: var(--ui-text-3); }
-.panel .tile-grid > .info-tile .feature-tags { margin-top: 8px; }
 .info-panel { margin: 12px 14px 0; padding: 12px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-bg); }
 .tool-section > .info-panel { margin: 10px 0 0; }
 .info-panel[hidden] { display: none; }

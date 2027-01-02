@@ -124,13 +124,29 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .skin-viewer.dragging { cursor: grabbing; }
 .skin-viewer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* Owner en dos columnas; en ventanas angostas vuelve a una sola. */
-.owner-columns { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: start; }
-.owner-column { display: grid; gap: 14px; min-width: 0; }
-.owner-column .settings-row { flex-wrap: wrap; }
-.owner-column .owner-cover .card-head { flex-wrap: wrap; }
-.owner-list .content-entry > div:first-child { display: grid; gap: 3px; min-width: 0; }
-@media (max-width: 1199px) { .owner-columns { grid-template-columns: minmax(0, 1fr); } }
+/* Owner en dos columnas: lo que se edita y, aparte, la información, que queda
+   a la vista al bajar. En ventanas angostas la información va debajo. */
+.owner-view { container-type: inline-size; }
+.owner-split { display: grid; gap: 32px; }
+.owner-main, .owner-side { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 32px; min-width: 0; }
+.owner-main .settings-group-body { overflow: visible; }
+.owner-side .setting-row { padding-inline: 16px; gap: 14px; }
+.owner-side .setting-main { overflow-wrap: anywhere; }
+.owner-side .settings-group[hidden], .owner-pending[hidden] { display: none; }
+.owner-side .setting-row.is-bad > .icon { background: color-mix(in srgb, var(--danger-soft) 14%, transparent); color: var(--danger-soft); }
+.owner-split .settings-group-head { min-height: 32px; }
+.owner-main .setting-main .setting-meta { white-space: normal; overflow-wrap: anywhere; }
+.owner-side .owner-look-preview { padding: 14px; }
+.owner-side .owner-look-preview .owner-thumb { max-width: none; }
+.owner-side .owner-server-card { grid-template-columns: 44px minmax(0, 1fr); }
+.owner-side .owner-server-card .network-server-actions { grid-column: 1 / -1; }
+.owner-side .owner-server-card .network-server-actions button { flex: 1; }
+.owner-pending-list { display: grid; gap: 8px; margin: 0; padding: 14px 16px 14px 32px; color: var(--ui-text-2); font-size: 12.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.owner-pending-list li::marker { color: var(--warning); }
+@container (min-width: 860px) {
+  .owner-split { grid-template-columns: minmax(0, 1fr) clamp(264px, 28cqw, 320px); gap: 40px; align-items: start; }
+  .owner-side { position: sticky; top: 0; }
+}
 
 /* Pestañas largas en dos columnas cuando la ventana es ancha; en ventanas
    más angostas las columnas se apilan y queda una sola, como antes. */
@@ -172,17 +188,11 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .owner-media-actions button:disabled { opacity: .5; }
 .owner-media-row .owner-file-name { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 @container (max-width: 560px) { .owner-red { grid-template-columns: minmax(0, 1fr); } }
-.owner-column { container-type: inline-size; }
-/* Portada de Inicio en la columna derecha: solo título y botones. */
-.owner-column .owner-cover .card-text p { display: none; }
-.owner-column .owner-cover { margin-bottom: 0; }
 /* Vista previa del Inicio desde Owner: barra fija arriba para volver. */
 .home-preview-bar { display: none; }
 .home-preview .home-preview-bar { position: fixed; top: 14px; left: 50%; z-index: 900; display: flex; align-items: center; gap: 14px; max-width: calc(var(--app-w) - 120px); padding: 8px 8px 8px 16px; transform: translateX(-50%); border: 1px solid var(--ui-line-strong); border-radius: 10px; background: color-mix(in srgb, var(--gray-01) 92%, transparent); box-shadow: 0 12px 40px color-mix(in srgb, var(--shadow) 50%, transparent); color: var(--ui-text-2); font-size: 12.5px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .home-preview .home-preview-bar b { color: var(--ui-text); }
 .home-preview .home-preview-bar button { flex: none; min-height: 32px; padding: 0 14px; }
-.owner-column .owner-cover .card-head { flex: 1; align-items: center; }
-.owner-column .owner-cover .card-action { margin-left: auto; }
 /* Vista previa del logo: aro alrededor del círculo de la barra lateral. */
 .home-preview-logo .rail-instance .brand-mark { box-shadow: 0 0 0 3px var(--network-accent, var(--warning)), 0 0 0 10px color-mix(in srgb, var(--network-accent, var(--warning)) 25%, transparent); animation: logo-spot 1.6s ease-in-out infinite; }
 @keyframes logo-spot { 50% { box-shadow: 0 0 0 3px var(--network-accent, var(--warning)), 0 0 0 16px transparent; } }
@@ -190,7 +200,6 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 @media (prefers-reduced-motion: reduce) { .home-preview-logo .rail-instance .brand-mark { animation: none; } }
 /* Editor de servidor: dos columnas y barra de guardar fija abajo. */
 .owner-editor { display: grid; gap: 14px; }
-.owner-editor-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .owner-address { display: flex; gap: 8px; }
 .owner-address input { flex: 1; min-width: 0; }
 .owner-address button { flex: none; }
@@ -211,8 +220,7 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .owner-spot { animation: owner-spot 1.4s ease-in-out 2; }
 @keyframes owner-spot { 50% { box-shadow: 0 0 0 3px var(--server-accent, var(--success)), 0 0 0 10px transparent; } }
 @media (prefers-reduced-motion: reduce) { .owner-spot { animation: none; } }
-@media (max-width: 1199px) { .owner-editor-columns { grid-template-columns: minmax(0, 1fr); } }
-.owner-cover[hidden], .owner-thumb[hidden], .owner-media-actions [hidden] { display: none !important; }
+.owner-thumb[hidden], .owner-media-actions [hidden] { display: none !important; }
 .owner-editor-bar .actions { margin: 0; align-items: center; }
 /* Mods con icono y archivos propios agrupados. */
 .owner-mod-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -254,7 +262,6 @@ label.setting-row { cursor: pointer; }
 .card-row .card-text small:empty, .card-head p:empty { display: none; }
 
 /* Owner › Tu red: los mismos grupos que Ajustes. */
-.owner-list-view { max-width: 860px; }
 .settings-group-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .settings-group-head .settings-group-title { margin-bottom: 0; }
 .settings-group-head > button { min-height: 32px; padding: 0 14px; }
@@ -268,9 +275,6 @@ label.setting-row { cursor: pointer; }
 .owner-news-list { display: grid; }
 .owner-news-list .owner-news { border: 0; border-radius: 0; background: transparent; padding: 16px 18px; }
 .owner-news-list .owner-news + .owner-news { border-top: 1px solid var(--ui-line); }
-.owner-cover .file-button .icon, .owner-cover .secondary .icon { width: 16px; height: 16px; }
-.owner-view > .owner-cover { max-width: 860px; margin-bottom: 22px; }
-.owner-list-view .settings-group-body { overflow: visible; }
 
 /* Editor de servidor con grupos. */
 .setting-input-small { width: 90px; }

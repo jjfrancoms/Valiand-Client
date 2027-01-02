@@ -8,7 +8,7 @@ import type { MinecraftSession, LaunchProgress, ServerStatus, NewsItem, NetworkS
 import { state } from "./state";
 import { applyMinecraftSession } from "./accounts";
 import { all, el } from "./dom";
-import { localCover, setStageMedia } from "./home-media";
+import { setStageMedia } from "./home-media";
 import { failLaunch, launchLocked, launchRequestInProgress, launchStillWanted, lockLaunch, requestMinecraftLaunch, showLaunchProgress } from "./launch";
 import { formatMemory } from "./performance";
 import { showNotice, showToast } from "./notice";
@@ -95,9 +95,7 @@ export function applyNetworkBranding(overview: NetworkOverview) {
     mark.replaceChildren(image);
     mark.classList.add("has-logo");
   }
-  // La portada del owner solo se usa si el jugador no puso una propia.
-  state.networkBackground = overview.background ?? null;
-  if (!localCover && state.networkBackground) setStageMedia(state.networkBackground, state.networkBackground.startsWith("data:video/"));
+  setStageMedia(overview.background ?? null, overview.background?.startsWith("data:video/") ?? false);
 }
 
 // «2026-12-23» → «23 dic»; el año solo si no es el actual. Otro texto queda igual.

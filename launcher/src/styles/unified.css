@@ -273,8 +273,3 @@ body:not(.home-active) main { max-width: none; margin: 0; padding-inline: max(40
 }
 .launch-progress { bottom: 112px; }
 .launcher-stage:has(#launch-progress:not([hidden])) .stage-placeholder { opacity: 0; transition: opacity .18s ease; }
-
-/* Portada de Inicio dentro de Owner */
-.owner-cover { display: block; }
-.owner-cover-actions { display: flex; gap: 8px; flex: none; }
-.owner-cover .file-button .icon, .owner-cover .secondary .icon { width: 16px; height: 16px; }
